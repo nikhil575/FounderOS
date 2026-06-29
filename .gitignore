@@ -1,0 +1,77 @@
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/
+
+# Build
+dist/
+build/
+coverage/
+
+# Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+
+# Claude
+.claude/
+.claude-flow/
+.swarm/
+.remember/
+
+# Logs
+*.log
+
+# Databases
+*.db
+
+# Zip backups
+*.zip
+
+# Backup folders
+backend_backup_*/
+
+# Temporary responses
+response*.txt
+
+# Cache
+.pytest_cache/
+.mypy_cache/
+
+
+# Backend virtual environment
+backend/venv/
+backend/.venv/
+
+
+# Uploads
+backend/uploads/
+
+# Runtime
+*.pid
+
+# Generated reports
+*_response.txt
+audit_report.txt
+curl_output.txt
+

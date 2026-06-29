@@ -1,0 +1,366 @@
+
+Available MCP Tools
+
+Agent
+  Tool                      Description                           Status   
+  agent_spawn               Spawn a Ruflo-tracked agent with...   Enabled  
+  agent_execute             Run a task on a previously-spawn...   Enabled  
+  agent_terminate           Remove a Ruflo-tracked agent fro...   Enabled  
+  agent_status              Read the lifecycle state of a si...   Enabled  
+  agent_list                List every Ruflo-tracked agent i...   Enabled  
+  agent_pool                Manage a fixed-size warm pool of...   Enabled  
+  agent_health              Compute an agent's rolling healt...   Enabled  
+  agent_update              Mutate a tracked agent's config ...   Enabled  
+  agent_logs                Return recorded activity-log ent...   Enabled  
+  managed_agent_create      Spin up an Anthropic-managed clo...   Enabled  
+  managed_agent_prompt      Send a user turn to a managed cl...   Enabled  
+  managed_agent_status      Get the lifecycle state of a man...   Enabled  
+  managed_agent_events      Fetch the full server-persisted ...   Enabled  
+  managed_agent_list        List managed cloud-agent session...   Enabled  
+  managed_agent_terminate   Delete a managed cloud-agent ses...   Enabled  
+
+Swarm
+  Tool             Description                           Status   
+  swarm_init       Initialize a swarm with persiste...   Enabled  
+  swarm_status     Get swarm status from persistent...   Enabled  
+  swarm_shutdown   Shutdown a swarm and update pers...   Enabled  
+  swarm_health     Check swarm health status with r...   Enabled  
+
+Memory
+  Tool                    Description                           Status   
+  memory_store            Persistent key-value store with ...   Enabled  
+  memory_retrieve         Read back a value previously sto...   Enabled  
+  memory_search           Find stored memories by meaning ...   Enabled  
+  memory_delete           Remove a stored memory entry by ...   Enabled  
+  memory_list             Enumerate stored memory entries ...   Enabled  
+  memory_stats            Get memory storage statistics in...   Enabled  
+  memory_migrate          Manually trigger migration from ...   Enabled  
+  memory_import_claude    Import Claude Code auto-memory f...   Enabled  
+  memory_bridge_status    Show Claude Code memory bridge s...   Enabled  
+  memory_search_unified   Search across both Claude Code m...   Enabled  
+  memory_detailed-stats   Detailed memory-store report — b...   Enabled  
+  memory_cleanup          Prune memory entries whose TTL h...   Enabled  
+  memory_compress         Report memory-store size breakdo...   Enabled  
+  memory_export           Export memory entries to a JSON ...   Enabled  
+  memory_import           Import memory entries from a JSO...   Enabled  
+
+Config
+  Tool            Description                           Status   
+  config_get      Get configuration value Use when...   Enabled  
+  config_set      Set configuration value Use when...   Enabled  
+  config_list     List configuration values Use wh...   Enabled  
+  config_reset    Reset configuration to defaults ...   Enabled  
+  config_export   Export configuration to JSON Use...   Enabled  
+  config_import   Import configuration from JSON U...   Enabled  
+
+Hooks
+  Tool                        Description                           Status   
+  hooks_intelligence_uni...   One honest view across the four ...   Enabled  
+  hooks_teammate-idle         Agent Teams hook — fired when a ...   Enabled  
+  hooks_task-completed        Agent Teams hook — fired when a ...   Enabled  
+  hooks_coverage-route        Route task to agents based on te...   Enabled  
+  hooks_coverage-suggest      Suggest coverage improvements fo...   Enabled  
+  hooks_coverage-gaps         List all coverage gaps with prio...   Enabled  
+
+Uncategorized
+  Tool                        Description                           Status   
+  hooks_pre-edit              Get context and agent suggestion...   Enabled  
+  hooks_post-edit             Record editing outcome for learn...   Enabled  
+  hooks_pre-command           Assess risk before executing a c...   Enabled  
+  hooks_post-command          Record command execution outcome...   Enabled  
+  hooks_route                 Get a 3-tier routing recommendat...   Enabled  
+  hooks_metrics               View learning metrics dashboard ...   Enabled  
+  hooks_list                  List all registered hooks Use wh...   Enabled  
+  hooks_pre-task              Record task start and get agent ...   Enabled  
+  hooks_post-task             Record task completion for learn...   Enabled  
+  hooks_explain               Explain routing decision with fu...   Enabled  
+  hooks_pretrain              Analyze repository to bootstrap ...   Enabled  
+  hooks_build-agents          Generate optimized agent configu...   Enabled  
+  hooks_transfer              Transfer learned patterns from a...   Enabled  
+  hooks_session-start         Initialize a new session and aut...   Enabled  
+  hooks_session-end           End current session, stop daemon...   Enabled  
+  hooks_session-restore       Restore a previous session Use w...   Enabled  
+  hooks_notify                Send cross-agent notification Us...   Enabled  
+  hooks_init                  Initialize hooks in project with...   Enabled  
+  hooks_intelligence          RuVector intelligence system sta...   Enabled  
+  hooks_intelligence-reset    Reset intelligence learning stat...   Enabled  
+  hooks_intelligence_tra...   Begin SONA trajectory for reinfo...   Enabled  
+  hooks_intelligence_tra...   Record step in trajectory for re...   Enabled  
+  hooks_intelligence_tra...   End trajectory and trigger SONA ...   Enabled  
+  hooks_intelligence_pat...   Store pattern in ReasoningBank (...   Enabled  
+  hooks_intelligence_pat...   Search patterns using REAL vecto...   Enabled  
+  hooks_intelligence_stats    Get RuVector intelligence layer ...   Enabled  
+  hooks_intelligence_learn    Force immediate SONA learning cy...   Enabled  
+  hooks_intelligence_att...   Compute attention-weighted simil...   Enabled  
+  hooks_worker-list           List all 12 background workers w...   Enabled  
+  hooks_worker-dispatch       Dispatch a background worker for...   Enabled  
+  hooks_worker-status         Get status of a specific worker ...   Enabled  
+  hooks_worker-detect         Detect worker triggers from user...   Enabled  
+  hooks_worker-cancel         Cancel a running worker Use when...   Enabled  
+  hooks_model-route           Route task to optimal Claude mod...   Enabled  
+  hooks_model-outcome         Record model routing outcome for...   Enabled  
+  hooks_model-stats           Get model routing statistics Use...   Enabled  
+  hooks_codemod               Apply a deterministic, $0 (no-LL...   Enabled  
+  progress_check              Get current V3 implementation pr...   Enabled  
+  progress_sync               Calculate and persist V3 progres...   Enabled  
+  progress_summary            Get human-readable V3 implementa...   Enabled  
+  progress_watch              Get current watch status for pro...   Enabled  
+  aidefence_scan              Scan input text for AI manipulat...   Enabled  
+  aidefence_analyze           Deep analysis of input for speci...   Enabled  
+  aidefence_stats             Get AIDefence detection and lear...   Enabled  
+  aidefence_learn             Record detection feedback for pa...   Enabled  
+  aidefence_is_safe           Quick boolean check if input is ...   Enabled  
+  aidefence_has_pii           Check if input contains PII (ema...   Enabled  
+  agentdb_health              Get AgentDB v3 controller health...   Enabled  
+  agentdb_controllers         List all AgentDB v3 controllers ...   Enabled  
+  agentdb_pattern-store       Store a pattern directly via Rea...   Enabled  
+  agentdb_pattern-search      Search patterns via ReasoningBan...   Enabled  
+  agentdb_feedback            Record task feedback for learnin...   Enabled  
+  agentdb_causal-edge         Record a causal edge between two...   Enabled  
+  agentdb_causal-edge-de...   Delete a causal edge between two...   Enabled  
+  agentdb_causal-node-de...   Cascade-delete a causal node and...   Enabled  
+  agentdb_route               Route a task via AgentDB Semanti...   Enabled  
+  agentdb_session-start       Start a session with ReflexionMe...   Enabled  
+  agentdb_session-end         End session, persist to Reflexio...   Enabled  
+  agentdb_hierarchical-s...   Store to hierarchical memory wit...   Enabled  
+  agentdb_hierarchical-r...   Recall from hierarchical memory ...   Enabled  
+  agentdb_hierarchical-d...   Delete a hierarchical-memory ent...   Enabled  
+  agentdb_consolidate         Run memory consolidation to prom...   Enabled  
+  agentdb_batch               Batch operations on AgentDB epis...   Enabled  
+  agentdb_context-synthe...   Synthesize context from stored m...   Enabled  
+  agentdb_semantic-route      Route an input via AgentDB Seman...   Enabled  
+  agentdb_graph-query         Unified graph traversal across t...   Enabled  
+  agentdb_graph-pathfinder    Multi-algorithm native graph pat...   Enabled  
+  ruvllm_status               Get ruvllm-wasm availability and...   Enabled  
+  ruvllm_hnsw_create          Create a WASM HNSW router for se...   Enabled  
+  ruvllm_hnsw_add             Add a pattern to an HNSW router....   Enabled  
+  ruvllm_hnsw_route           Route a query embedding to neare...   Enabled  
+  ruvllm_sona_create          Create a SONA instant adaptation...   Enabled  
+  ruvllm_sona_adapt           Run SONA instant adaptation with...   Enabled  
+  ruvllm_microlora_create     Create a MicroLoRA adapter (ultr...   Enabled  
+  ruvllm_microlora_adapt      Adapt MicroLoRA weights with qua...   Enabled  
+  ruvllm_chat_format          Format chat messages using a tem...   Enabled  
+  ruvllm_generate_config      Create a generation config (maxT...   Enabled  
+  wasm_agent_create           Create a sandboxed WASM agent wi...   Enabled  
+  wasm_agent_prompt           Send a prompt to a WASM agent an...   Enabled  
+  wasm_agent_tool             Execute a tool on a WASM agent s...   Enabled  
+  wasm_agent_list             List all active WASM agents. Use...   Enabled  
+  wasm_agent_terminate        Terminate a WASM agent and free ...   Enabled  
+  wasm_agent_files            Get a WASM agent's available too...   Enabled  
+  wasm_agent_export           Export a WASM agent's full state...   Enabled  
+  wasm_gallery_list           List all available WASM agent ga...   Enabled  
+  wasm_gallery_search         Search WASM agent gallery templa...   Enabled  
+  wasm_gallery_create         Create a WASM agent from a galle...   Enabled  
+  wasm_agent_compose          Compose an RVF container with ex...   Enabled  
+  wasm_agent_state            Read the full internal state of ...   Enabled  
+  wasm_agent_todos            Get the structured todo list of ...   Enabled  
+  wasm_agent_tools            List the tools registered on a W...   Enabled  
+  wasm_agent_turn_count       Return the current turn count of...   Enabled  
+  wasm_agent_is_stopped       Check whether a WASM agent has r...   Enabled  
+  wasm_agent_reset            Reset a WASM agent — clears mess...   Enabled  
+  wasm_gallery_load_rvf       Load a named gallery template as...   Enabled  
+  wasm_gallery_configure      Apply runtime configuration over...   Enabled  
+  wasm_gallery_categories     Return all WASM gallery template...   Enabled  
+  wasm_gallery_list_by_c...   List WASM gallery templates filt...   Enabled  
+  wasm_gallery_add_custom     Add a custom agent template to t...   Enabled  
+  wasm_gallery_remove_cu...   Remove a custom template from th...   Enabled  
+  wasm_gallery_import         HIGH RISK: Import custom templat...   Enabled  
+  wasm_gallery_export         Export all custom WASM gallery t...   Enabled  
+  wasm_gallery_active         Return the ID of the currently a...   Enabled  
+  wasm_gallery_config         Get the runtime configuration ov...   Enabled  
+  guidance_capabilities       List all capability areas with t...   Enabled  
+  guidance_recommend          Given a task description, recomm...   Enabled  
+  guidance_discover           Discover all available agents an...   Enabled  
+  guidance_workflow           Get a recommended workflow templ...   Enabled  
+  guidance_quickref           Quick reference card for common ...   Enabled  
+
+Task
+  Tool            Description                           Status   
+  task_create     Create a new task Use when nativ...   Enabled  
+  task_status     Get task status Use when native ...   Enabled  
+  task_list       List all tasks Use when native T...   Enabled  
+  task_complete   Mark task as complete Use when n...   Enabled  
+  task_update     Update task status or progress U...   Enabled  
+  task_assign     Assign a task to one or more age...   Enabled  
+  task_cancel     Cancel a task Use when native To...   Enabled  
+  task_retry      Re-queue a failed/cancelled/comp...   Enabled  
+  task_summary    Get a summary of all tasks by st...   Enabled  
+
+Session
+  Tool              Description                           Status   
+  session_save      Save current session state Use w...   Enabled  
+  session_restore   Restore a saved session Use when...   Enabled  
+  session_list      List saved sessions Use when nat...   Enabled  
+  session_delete    Delete a saved session Use when ...   Enabled  
+  session_info      Get detailed session information...   Enabled  
+  session_current   Return the most-recently-saved s...   Enabled  
+  session_export    Export a saved session (agents, ...   Enabled  
+  session_import    Import a session JSON file (prod...   Enabled  
+
+Hive-mind
+  Tool                        Description                           Status   
+  hive-mind_spawn             Spawn workers and automatically ...   Enabled  
+  hive-mind_init              Initialize the hive-mind collect...   Enabled  
+  hive-mind_status            Get hive-mind status Use when na...   Enabled  
+  hive-mind_join              Join an agent to the hive-mind U...   Enabled  
+  hive-mind_leave             Remove an agent from the hive-mi...   Enabled  
+  hive-mind_consensus         Propose or vote on consensus wit...   Enabled  
+  hive-mind_broadcast         Broadcast message to all workers...   Enabled  
+  hive-mind_shutdown          Shutdown the hive-mind and termi...   Enabled  
+  hive-mind_memory            Access hive shared memory Use wh...   Enabled  
+  hive-mind_optimize-memory   Compact the hive-mind shared-mem...   Enabled  
+
+Workflow
+  Tool                Description                           Status   
+  workflow_run        Run a workflow from a template o...   Enabled  
+  workflow_create     Create a new workflow Use when n...   Enabled  
+  workflow_execute    Execute a workflow Use when nati...   Enabled  
+  workflow_status     Get workflow status Use when nat...   Enabled  
+  workflow_list       List all workflows Use when nati...   Enabled  
+  workflow_pause      Pause a running workflow Use whe...   Enabled  
+  workflow_resume     Resume a paused workflow Use whe...   Enabled  
+  workflow_cancel     Cancel a workflow Use when nativ...   Enabled  
+  workflow_delete     Delete a workflow Use when nativ...   Enabled  
+  workflow_template   Save workflow as template or cre...   Enabled  
+  workflow_stop       Stop a running/paused workflow a...   Enabled  
+  workflow_validate   Structurally validate a workflow...   Enabled  
+
+Analyze
+  Tool                     Description                           Status   
+  analyze_diff             Analyze git diff for change risk...   Enabled  
+  analyze_diff-risk        Quick risk assessment for git di...   Enabled  
+  analyze_diff-classify    Classify git diff change type Us...   Enabled  
+  analyze_diff-reviewers   Suggest reviewers for git diff c...   Enabled  
+  analyze_file-risk        Assess risk for a specific file ...   Enabled  
+  analyze_diff-stats       Get quick statistics for git dif...   Enabled  
+
+Embeddings
+  Tool                       Description                           Status   
+  embeddings_init            Initialize the ONNX embedding su...   Enabled  
+  embeddings_generate        Generate embeddings for text (Eu...   Enabled  
+  embeddings_compare         Compare similarity between two t...   Enabled  
+  embeddings_search          Semantic search across stored em...   Enabled  
+  embeddings_neural          Neural substrate operations (RuV...   Enabled  
+  embeddings_hyperbolic      Hyperbolic embedding operations ...   Enabled  
+  embeddings_status          Get embeddings system status and...   Enabled  
+  embeddings_rabitq_build    Build RaBitQ 1-bit quantized ind...   Enabled  
+  embeddings_rabitq_search   Search via RaBitQ quantized inde...   Enabled  
+  embeddings_rabitq_status   Get RaBitQ quantized index statu...   Enabled  
+
+Claims
+  Tool                    Description                           Status   
+  claims_claim            Claim an issue for work (human o...   Enabled  
+  claims_release          Release a claim on an issue Use ...   Enabled  
+  claims_handoff          Request handoff of an issue to a...   Enabled  
+  claims_accept-handoff   Accept a pending handoff Use whe...   Enabled  
+  claims_status           Update claim status Use when not...   Enabled  
+  claims_list             List all claims or filter by cri...   Enabled  
+  claims_mark-stealable   Mark an issue as stealable by ot...   Enabled  
+  claims_steal            Steal a stealable issue Use when...   Enabled  
+  claims_stealable        List all stealable issues Use wh...   Enabled  
+  claims_load             Get agent load information Use w...   Enabled  
+  claims_board            Get a visual board view of all c...   Enabled  
+  claims_rebalance        Suggest or apply load rebalancin...   Enabled  
+
+Transfer
+  Tool                       Description                           Status   
+  transfer_detect-pii        Detect PII in content without re...   Enabled  
+  transfer_ipfs-resolve      Resolve IPNS name to CID Use whe...   Enabled  
+  transfer_store-search      Search the pattern store Use whe...   Enabled  
+  transfer_store-info        Get detailed info about a patter...   Enabled  
+  transfer_store-download    Download a pattern from the stor...   Enabled  
+  transfer_store-featured    Get featured patterns from the s...   Enabled  
+  transfer_store-trending    Get trending patterns from the s...   Enabled  
+  transfer_plugin-search     Search the plugin store Use when...   Enabled  
+  transfer_plugin-info       Get detailed info about a plugin...   Enabled  
+  transfer_plugin-featured   Get featured plugins from the st...   Enabled  
+  transfer_plugin-official   Get official plugins from the st...   Enabled  
+
+System
+  Tool             Description                           Status   
+  system_status    Get overall system status Use wh...   Enabled  
+  system_metrics   Get system metrics and performan...   Enabled  
+  system_health    Perform system health check Use ...   Enabled  
+  system_info      Get system information Use when ...   Enabled  
+  system_reset     Reset system state Use when nati...   Enabled  
+  mcp_status       Get MCP server status, including...   Enabled  
+  mcp_start        Report that the in-process MCP t...   Enabled  
+  mcp_stop         No-op "stop" for the in-process ...   Enabled  
+
+Terminal
+  Tool               Description                           Status   
+  terminal_create    Create a new terminal session Us...   Enabled  
+  terminal_execute   Execute a command in a terminal ...   Enabled  
+  terminal_list      List all terminal sessions Use w...   Enabled  
+  terminal_close     Close a terminal session Use whe...   Enabled  
+  terminal_history   Get command history for a termin...   Enabled  
+
+Neural
+  Tool              Description                           Status   
+  neural_train      Train a neural model Use when no...   Enabled  
+  neural_predict    Make predictions using a neural ...   Enabled  
+  neural_patterns   Get or manage neural patterns Us...   Enabled  
+  neural_compress   Compress neural model or embeddi...   Enabled  
+  neural_status     Get neural system status Use whe...   Enabled  
+  neural_optimize   Optimize neural model performanc...   Enabled  
+
+Performance
+  Tool                     Description                           Status   
+  performance_report       Generate performance report Use ...   Enabled  
+  performance_bottleneck   Detect performance bottlenecks U...   Enabled  
+  performance_benchmark    Run performance benchmarks Use w...   Enabled  
+  performance_profile      Profile specific component or op...   Enabled  
+  performance_optimize     Apply performance optimizations ...   Enabled  
+  performance_metrics      Get detailed performance metrics...   Enabled  
+
+Github
+  Tool                  Description                           Status   
+  github_repo_analyze   Analyze a GitHub repository Use ...   Enabled  
+  github_pr_manage      Manage pull requests Use when na...   Enabled  
+  github_issue_track    Track and manage issues Use when...   Enabled  
+  github_workflow       Manage GitHub Actions workflows ...   Enabled  
+  github_metrics        Get repository metrics and stati...   Enabled  
+
+Daa
+  Tool                      Description                           Status   
+  daa_agent_create          Create a decentralized autonomou...   Enabled  
+  daa_agent_adapt           Trigger agent adaptation based o...   Enabled  
+  daa_workflow_create       Create an autonomous workflow Us...   Enabled  
+  daa_workflow_execute      Execute a DAA workflow Use when ...   Enabled  
+  daa_knowledge_share       Share knowledge between agents U...   Enabled  
+  daa_learning_status       Get learning status for DAA agen...   Enabled  
+  daa_cognitive_pattern     Analyze or change cognitive patt...   Enabled  
+  daa_performance_metrics   Get DAA performance metrics Use ...   Enabled  
+
+Coordination
+  Tool                        Description                           Status   
+  coordination_topology       Configure swarm topology Use whe...   Enabled  
+  coordination_load_balance   Configure load balancing Use whe...   Enabled  
+  coordination_sync           Synchronize state across nodes U...   Enabled  
+  coordination_node           Manage coordination nodes Use wh...   Enabled  
+  coordination_consensus      Manage consensus protocol with B...   Enabled  
+  coordination_orchestrate    Orchestrate multi-agent coordina...   Enabled  
+  coordination_metrics        Get coordination metrics Use whe...   Enabled  
+
+Browser-session
+  Tool                     Description                           Status   
+  browser_session_record   Open a named, traced browser ses...   Enabled  
+  browser_session_end      End a recorded browser session: ...   Enabled  
+  browser_session_replay   Load a recorded session trajecto...   Enabled  
+  browser_template_apply   Fetch a recipe from the browser-...   Enabled  
+  browser_cookie_use       Fetch a vault handle for a host ...   Enabled  
+
+Autopilot
+  Tool                 Description                           Status   
+  autopilot_status     Get autopilot state including en...   Enabled  
+  autopilot_enable     Enable autopilot persistent comp...   Enabled  
+  autopilot_disable    Disable autopilot. Agents will b...   Enabled  
+  autopilot_config     Configure autopilot limits: max ...   Enabled  
+  autopilot_reset      Reset autopilot iteration counte...   Enabled  
+  autopilot_log        Retrieve the autopilot event log...   Enabled  
+  autopilot_progress   Detailed task progress broken do...   Enabled  
+  autopilot_learn      Discover success patterns from p...   Enabled  
+  autopilot_history    Search past completion episodes ...   Enabled  
+  autopilot_predict    Predict the optimal next action ...   Enabled  
+
+[INFO] Total: 293 tools

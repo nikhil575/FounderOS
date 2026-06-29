@@ -1,0 +1,6 @@
+{
+  "name": "AppLaunch",
+  "description": "FounderOS: the white-glass AI platform to launch, optimize, and scale apps & games on the App Store and Google Play.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

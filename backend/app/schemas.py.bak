@@ -1,0 +1,120 @@
+from pydantic import BaseModel, EmailStr, Field
+from typing import Optional, List
+from datetime import datetime
+from enum import Enum as PyEnum
+
+# Existing schemas (User, Token, etc.) are above; we'll add our new ones after the existing ones.
+
+# Store Enums
+class StoreEnum(str, PyEnum):
+    app_store = "app_store"
+    google_play = "google_play"
+
+# StoreAccount Schemas
+class StoreAccountBase(BaseModel):
+    store: StoreEnum
+    credential_name: str
+
+class StoreAccountCreate(StoreAccountBase):
+    pass
+
+class StoreAccountRead(StoreAccountBase):
+    id: str
+    user_id: str
+    is_active: bool
+    last_used_at: Optional[datetime]
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        orm_mode = True
+
+# StoreApp Schemas
+class StoreAppBase(BaseModel):
+    store: StoreEnum
+    external_app_id: str
+    name_in_store: Optional[str] = None
+    primary_category: Optional[str] = None
+
+class StoreAppCreate(StoreAppBase):
+    account_id: str
+    app_id: str
+
+class StoreAppRead(StoreAppBase):
+    id: str
+    account_id: str
+    app_id: str
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        orm_mode = True
+
+# StoreReview Schemas
+class StoreReviewBase(BaseModel):
+    store: StoreEnum
+    review_id_store: str
+    author_name: Optional[str] = None
+    rating: int = Field(..., ge=1, le=5)
+    title: Optional[str] = None
+    content: str
+    version: Optional[str] = None
+    language: Optional[str] = None
+    sentiment_score: Optional[int] = None
+    sentiment_label: Optional[str] = None
+    detected_issues: Optional[List[str]] = None
+    feature_requests: Optional[List[str]] = None
+    helpful_count: Optional[int] = None
+    created_at: datetime  # when the review was posted
+
+class StoreReviewRead(StoreReviewBase):
+    id: str
+    store_app_id: str
+    fetched_at: datetime
+    updated_at: datetime
+
+    class Config:
+        orm_mode = True
+
+# StoreRatingSnapshot Schemas
+class StoreRatingSnapshotBase(BaseModel):
+    rating_average: float
+    rating_count: int
+    date: datetime  # We'll store as date, but for simplicity we'll use datetime and then convert to date in the model
+
+class StoreRatingSnapshotRead(StoreRatingSnapshotBase):
+    id: str
+    store_app_id: str
+    created_at: datetime
+
+    class Config:
+        orm_mode = True
+
+# Additional schemas for API responses (if needed)
+class AppMetadataResponse(BaseModel):
+    store: StoreEnum
+    external_app_id: str
+    name: Optional[str] = None
+    version: Optional[str] = None
+    # Add other metadata fields as needed
+
+class ReviewResponse(BaseModel):
+    id: str
+    store_app_id: str
+    review_id: str
+    author_name: Optional[str] = None
+    rating: int
+    title: Optional[str] = None
+    content: str
+    version: Optional[str] = None
+    language: Optional[str] = None
+    created_at: datetime  # when the review was posted
+    fetched_at: datetime
+
+class RatingSnapshotResponse(BaseModel):
+    id: str
+    store_app_id: str
+    rating_average: float
+    rating_count: int
+    date: datetime
+    created_at: datetime
