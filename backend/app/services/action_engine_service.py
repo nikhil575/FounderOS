@@ -221,8 +221,8 @@ class ActionEngineService:
             ])
 
             return {
-                "app_store": {"suggestions": gemini_response.get("app_store", [])},
-                "google_play": {"suggestions": gemini_response.get("google_play", [])},
+                "app_store": gemini_response.get("app_store", {"suggestions": []}),
+                "google_play": gemini_response.get("google_play", {"suggestions": []}),
                 "reasoning": reasoning
             }
 

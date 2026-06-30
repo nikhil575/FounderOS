@@ -88,6 +88,9 @@ class GeminiService:
             6. Description effectiveness
             """
 
+            # Log the prompt being sent to Gemini (for debugging)
+            logger.info(f"Sending prompt to Gemini: {prompt_text}")
+
             # Generate content with file if available, otherwise just text
             if uploaded_file:
                 logger.info("Generating content with uploaded file")
@@ -95,6 +98,9 @@ class GeminiService:
             else:
                 logger.info("Generating content with text only (no file to upload)")
                 response = self.model.generate_content(prompt_text)
+
+            # Log the raw response from Gemini (for debugging)
+            logger.info(f"Raw response from Gemini: {response.text}")
 
             # Parse the response (assuming it returns valid JSON)
             import json
