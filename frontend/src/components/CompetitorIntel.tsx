@@ -1,14 +1,24 @@
-import React, { useState, useMemo } from 'react';
-import { CompetitorItem, getEstimatedRange } from '../types';
+import React, { useState, useMemo, useEffect } from 'react';
+import { CompetitorItem } from '../types';
 import PremiumAppIcon from './PremiumAppIcon';
 import { motion, AnimatePresence } from 'motion/react';
+import * as api from '../services/api';
 
 interface CompetitorIntelProps {
+  appId: string;
   initialCompetitors: CompetitorItem[];
+  isLoading?: boolean;
+  loadError?: string | null;
 }
 
-export default function CompetitorIntel({ initialCompetitors }: CompetitorIntelProps) {
+export default function CompetitorIntel({ appId, initialCompetitors, isLoading, loadError }: CompetitorIntelProps) {
   const [competitors, setCompetitors] = useState<CompetitorItem[]>(initialCompetitors);
+
+  // initialCompetitors is fetched asynchronously by the parent - sync it in
+  // whenever it changes (e.g. the selected app changes) rather than only on mount.
+  useEffect(() => {
+    setCompetitors(initialCompetitors);
+  }, [initialCompetitors]);
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
   const [rating, setRating] = useState(4.6);
@@ -63,94 +73,121 @@ export default function CompetitorIntel({ initialCompetitors }: CompetitorIntelP
     }
   ];
 
-  const registerCompetitor = (e: React.FormEvent) => {
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const registerCompetitor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    setActionError(null);
 
-    const formatted: CompetitorItem = {
-      id: Math.random().toString(),
-      name: name.trim(),
-      category: category || 'General Utilities',
-      rating: Number(rating),
-      reviewsCount: reviewsCount || '1.1K',
-      version: version || 'v1.0.2',
-      lastUpdated: lastUpdated || '5 days ago',
-      releaseNotes: releaseNotes || 'Added minor usability fixes & routine layouts.',
-      descriptionChanges: descriptionChanges || 'Metadata optimized for store index constraints.',
-      screenshotUpdates: screenshotUpdates || 'Updated mockup graphics layout frames.',
-      latestSnapshotDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      estReach,
-      iconBg: 'bg-indigo-100/40',
-      iconSymbol: 'group_work'
-    };
+    try {
+      const created = await api.createCompetitor({
+        app_id: appId,
+        competitor_name: name.trim(),
+        primary_category_ios: category || undefined
+      });
 
-    setCompetitors([formatted, ...competitors]);
-    setName('');
-    setCategory('');
-    setRating(4.5);
-    setReviewsCount('10K');
-    setVersion('v1.0.0');
-    setLastUpdated('Recently');
-    setReleaseNotes('Minor bug fixes.');
-    setDescriptionChanges('No major description changes.');
-    setScreenshotUpdates('No screenshot modifications.');
-    setEstReach('100K+');
-  };
+      const formatted: CompetitorItem = {
+        id: created.id,
+        name: name.trim(),
+        category: category || 'General Utilities',
+        rating: Number(rating),
+        reviewsCount: reviewsCount || '1.1K',
+        version: version || 'v1.0.2',
+        lastUpdated: lastUpdated || '5 days ago',
+        releaseNotes: releaseNotes || 'Added minor usability fixes & routine layouts.',
+        descriptionChanges: descriptionChanges || 'Metadata optimized for store index constraints.',
+        screenshotUpdates: screenshotUpdates || 'Updated mockup graphics layout frames.',
+        latestSnapshotDate: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        estReach,
+        iconBg: 'bg-indigo-100/40',
+        iconSymbol: 'group_work'
+      };
 
-  const handleAddSuggested = (rival: typeof SUGGESTED_RIVALS[0]) => {
-    if (competitors.some((item) => item.name.toLowerCase() === rival.name.toLowerCase())) return;
-    const item: CompetitorItem = {
-      id: Math.random().toString(),
-      name: rival.name,
-      category: rival.category,
-      rating: rival.rating,
-      reviewsCount: rival.reviewsCount,
-      version: rival.version,
-      lastUpdated: rival.lastUpdated,
-      releaseNotes: rival.releaseNotes,
-      descriptionChanges: rival.descriptionChanges,
-      screenshotUpdates: rival.screenshotUpdates,
-      latestSnapshotDate: rival.latestSnapshotDate,
-      estReach: rival.estReach,
-      iconBg: rival.iconBg,
-      iconSymbol: rival.iconSymbol
-    };
-    setCompetitors([item, ...competitors]);
-  };
-
-  const deleteCompetitor = (id: string) => {
-    setCompetitors(competitors.filter((c) => c.id !== id));
-    if (selectedCompetitorId === id) {
-      setSelectedCompetitorId(null);
-      setSimulatedPlaybook(null);
+      setCompetitors([formatted, ...competitors]);
+      setName('');
+      setCategory('');
+      setRating(4.5);
+      setReviewsCount('10K');
+      setVersion('v1.0.0');
+      setLastUpdated('Recently');
+      setReleaseNotes('Minor bug fixes.');
+      setDescriptionChanges('No major description changes.');
+      setScreenshotUpdates('No screenshot modifications.');
+      setEstReach('100K+');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to save competitor.');
     }
   };
 
-  const runCompetitiveAttackSim = (rival: CompetitorItem) => {
+  const handleAddSuggested = async (rival: typeof SUGGESTED_RIVALS[0]) => {
+    if (competitors.some((item) => item.name.toLowerCase() === rival.name.toLowerCase())) return;
+    setActionError(null);
+
+    try {
+      const created = await api.createCompetitor({
+        app_id: appId,
+        competitor_name: rival.name,
+        primary_category_ios: rival.category
+      });
+
+      const item: CompetitorItem = {
+        id: created.id,
+        name: rival.name,
+        category: rival.category,
+        rating: rival.rating,
+        reviewsCount: rival.reviewsCount,
+        version: rival.version,
+        lastUpdated: rival.lastUpdated,
+        releaseNotes: rival.releaseNotes,
+        descriptionChanges: rival.descriptionChanges,
+        screenshotUpdates: rival.screenshotUpdates,
+        latestSnapshotDate: rival.latestSnapshotDate,
+        estReach: rival.estReach,
+        iconBg: rival.iconBg,
+        iconSymbol: rival.iconSymbol
+      };
+      setCompetitors([item, ...competitors]);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to save competitor.');
+    }
+  };
+
+  const deleteCompetitor = async (id: string) => {
+    setActionError(null);
+    try {
+      await api.deleteCompetitor(id);
+      setCompetitors(competitors.filter((c) => c.id !== id));
+      if (selectedCompetitorId === id) {
+        setSelectedCompetitorId(null);
+        setSimulatedPlaybook(null);
+      }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to delete competitor.');
+    }
+  };
+
+  const runCompetitiveAttackSim = async (rival: CompetitorItem) => {
     setIsSimulating(true);
     setSelectedCompetitorId(rival.id);
+    setActionError(null);
 
-    setTimeout(() => {
-      // Evidence-First recommendation generation
-      const actionablePlaybook = [
-        `Enhance metadata description centering high-frequency routine logs to bypass ${rival.name}'s generic keyword listings.`,
-        `Adopt crisp white glassmorphic card designs to visually surpass their older solid gradient panels.`,
-        `Acknowledge and implement German language localization options to capture active regional segments.`
-      ];
-
-      const evidenceList = [
-        `Competitor ${rival.name} operates version ${rival.version} with a footprint reaching ${rival.estReach}.`,
-        `Their last updated cycle was registered ${rival.lastUpdated}, hinting at stable but slow update cycles.`,
-        `Their release notes details mention: "${rival.releaseNotes}"`
-      ];
+    try {
+      const snapshot = await api.snapshotCompetitor(rival.id);
 
       setSimulatedPlaybook({
         targetRival: rival.name,
-        actionablePlaybook,
-        evidenceList
+        actionablePlaybook: [],
+        evidenceList: [
+          snapshot.message,
+          snapshot.fetched_at ? `Snapshot fetched at ${new Date(snapshot.fetched_at).toLocaleString()}` : 'Snapshot recorded.'
+        ]
       });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to fetch competitor snapshot.');
+    } finally {
       setIsSimulating(false);
-    }, 1100);
+    }
   };
 
   const averageRating = useMemo(() => {
@@ -267,11 +304,15 @@ export default function CompetitorIntel({ initialCompetitors }: CompetitorIntelP
                       <span className="material-symbols-outlined text-[12px] text-indigo-400 font-bold animate-pulse">auto_awesome</span>
                       Strategic Actionable Advice
                     </p>
-                    <ul className="space-y-1.5 text-xs text-slate-200 font-semibold list-decimal pl-4 leading-relaxed">
-                      {simulatedPlaybook.actionablePlaybook.map((act, i) => (
-                        <li key={i}>{act}</li>
-                      ))}
-                    </ul>
+                    {simulatedPlaybook.actionablePlaybook.length === 0 ? (
+                      <p className="text-xs text-slate-400 font-semibold">No strategic recommendations available yet.</p>
+                    ) : (
+                      <ul className="space-y-1.5 text-xs text-slate-200 font-semibold list-decimal pl-4 leading-relaxed">
+                        {simulatedPlaybook.actionablePlaybook.map((act, i) => (
+                          <li key={i}>{act}</li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 </div>
               </div>
@@ -421,7 +462,24 @@ export default function CompetitorIntel({ initialCompetitors }: CompetitorIntelP
               </span>
             </div>
 
-            {competitors.length === 0 ? (
+            {actionError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold">
+                {actionError}
+              </div>
+            )}
+
+            {isLoading ? (
+              <div className="p-12 text-center space-y-2 select-none">
+                <span className="material-symbols-outlined text-[36px] text-primary animate-spin block">progress_activity</span>
+                <p className="text-xs font-bold text-slate-400">Loading competitors…</p>
+              </div>
+            ) : loadError ? (
+              <div className="p-12 text-center space-y-2 select-none">
+                <span className="material-symbols-outlined text-[40px] text-[#ba1a1a] block">error</span>
+                <p className="font-headline font-bold text-slate-600 text-sm">Couldn't load competitors</p>
+                <p className="text-xs text-slate-400 mt-1">{loadError}</p>
+              </div>
+            ) : competitors.length === 0 ? (
               <div className="p-12 text-center space-y-2 select-none animate-pulse">
                 <span className="material-symbols-outlined text-[44px] text-slate-300 font-bold block">
                   dashboard_customize
@@ -432,7 +490,7 @@ export default function CompetitorIntel({ initialCompetitors }: CompetitorIntelP
             ) : (
               <div className="space-y-5">
                 <AnimatePresence mode="popLayout">
-                  {competitors.map((item, idx) => (
+                  {competitors.map((item) => (
                     <motion.div
                       layout
                       initial={{ opacity: 0, y: 15, scale: 0.98 }}

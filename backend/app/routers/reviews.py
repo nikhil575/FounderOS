@@ -11,7 +11,6 @@ from ..schemas import (
 from ..services.review_intelligence_service import ReviewIntelligenceService
 
 router = APIRouter(
-    prefix="/api/v1/reviews",
     tags=["reviews"],
     responses={404: {"description": "Not found"}},
 )

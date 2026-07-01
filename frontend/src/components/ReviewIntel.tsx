@@ -1,5 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import * as api from '../services/api';
+import { AppModel } from '../types';
+
+interface ReviewIntelProps {
+  selectedApp: AppModel;
+}
 
 interface Review {
   id: string;
@@ -18,7 +24,7 @@ interface ReviewIntelResult {
   positiveThemes: string[];
 }
 
-export default function ReviewIntel() {
+export default function ReviewIntel({ selectedApp }: ReviewIntelProps) {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   
@@ -67,13 +73,7 @@ export default function ReviewIntel() {
   const [inputContent, setInputContent] = useState('');
   const [inputStore, setInputStore] = useState<'App Store' | 'Play Store'>('App Store');
 
-  const [aiReport, setAiReport] = useState<ReviewIntelResult | null>({
-    summary: 'Users are expressing high appreciation for the premium visual language and offline capability, with some highlights regarding watch-face sync problems and custom habit learning parameters.',
-    overallSentiment: 'Positive',
-    complaints: ['Apple Watch metrics sync compile issue', 'Workout suggestions default set too intense'],
-    requestedFeatures: ['Custom dark mode style presets', 'Allow multi-member cloud records sync'],
-    positiveThemes: ['Phenomenal glass style aesthetics', 'Precise local calorie logs tracker'],
-  });
+  const [aiReport, setAiReport] = useState<ReviewIntelResult | null>(null);
 
   // Ready-to-go quick review seeds to inspire one-click feedback simulations
   const SAMPLE_SEEDS = [
@@ -146,47 +146,26 @@ export default function ReviewIntel() {
     setErrorMsg(null);
 
     try {
-      const res = await fetch('/api/gemini/reviews', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          reviews: reviewsList.map((r) => r.content),
-        }),
-      });
+      // Analyzes reviews already fetched from a linked app store account for
+      // this app (backend-side); it does not take the locally drafted reviews below.
+      await api.analyzeReviews(selectedApp.id);
+      const intelligence = await api.getReviewIntelligence(selectedApp.id);
+      const parsed = api.parseReviewIntelligence(intelligence);
 
-      if (!res.ok) {
-        throw new Error('Analysis endpoint returned a bad status code.');
-      }
-
-      const parsed = await res.json();
-      
-      // Map API structure with proper fallback guarantees to verify data integrity
-      setAiReport({
-        summary: parsed.summary || 'App store reviews synthesis compiled successfully.',
-        overallSentiment: parsed.overallSentiment || 'Positive',
-        complaints: parsed.complaints || [],
-        requestedFeatures: parsed.requestedFeatures || [],
-        positiveThemes: parsed.positiveThemes || parsed.praises || []
-      });
-    } catch (err: any) {
-      console.error(err);
-      setErrorMsg('Failed to fetch remote analysis pipeline. Using local high-integrity analyzer.');
-      
-      // Beautiful local deterministic analytical fallback matching prompt guidelines
-      const posCount = reviewsList.filter((r) => r.sentiment === 'positive').length;
-      const negCount = reviewsList.filter((r) => r.sentiment === 'negative').length;
+      const posCount = parsed.positiveThemes.length;
+      const negCount = parsed.topComplaints.length;
       const overall: 'Positive' | 'Neutral' | 'Negative' =
         posCount > negCount ? 'Positive' : negCount > posCount ? 'Negative' : 'Neutral';
 
       setAiReport({
-        summary: `Reviews synthesis shows a predominantly ${overall.toLowerCase()} sentiment from current store feedback samples.`,
+        summary: intelligence.sentiment_summary || 'Review analysis complete.',
         overallSentiment: overall,
-        complaints: reviewsList.filter(r => r.sentiment === 'negative').map(r => r.content.substring(0, 50) + '...').slice(0, 2),
-        requestedFeatures: ['Improve calendar widgets customization presets', 'Support multi-member synchronization profiles'],
-        positiveThemes: reviewsList.filter(r => r.sentiment === 'positive').map(r => r.content.substring(0, 50) + '...').slice(0, 2)
+        complaints: parsed.topComplaints,
+        requestedFeatures: parsed.topRequestedFeatures,
+        positiveThemes: parsed.positiveThemes
       });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to analyze reviews for this app.');
     } finally {
       setLoading(false);
     }
@@ -449,6 +428,14 @@ export default function ReviewIntel() {
                 </div>
 
               </div>
+            </div>
+          )}
+
+          {!aiReport && !loading && !errorMsg && (
+            <div className="glass-card p-10 text-center rounded-[2rem] border-white/80 select-none space-y-2">
+              <span className="material-symbols-outlined text-[36px] text-slate-300 block">auto_awesome</span>
+              <p className="font-headline font-bold text-slate-600 text-sm">No analysis yet</p>
+              <p className="text-xs text-slate-400">Run "Trigger Synthesis Audit" to analyze this app's store reviews.</p>
             </div>
           )}
 

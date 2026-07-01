@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AppModel } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
+import * as api from '../services/api';
 
 interface LaunchAnalysisProps {
   selectedApp: AppModel;
@@ -16,13 +17,31 @@ interface AnalysisResult {
   checklist: { task: string; done: boolean }[];
 }
 
+interface StoreAssetsResult {
+  titleSuggestions: string[];
+  subtitleSuggestions: string[];
+  reasoning: string[];
+}
+
+function scoreFromLaunchScore(launchScore: number): 'High' | 'Medium' | 'Low' {
+  if (launchScore >= 70) return 'High';
+  if (launchScore >= 40) return 'Medium';
+  return 'Low';
+}
+
+// The action-engine /store-assets endpoint returns free-form Dict[str, Any] per
+// store (Gemini-generated, no fixed schema) - defensively pull out a suggestions array.
+function extractSuggestions(section: Record<string, any> | undefined): string[] {
+  const raw = section?.suggestions;
+  return Array.isArray(raw) ? raw.map(String) : [];
+}
+
 export default function LaunchAnalysis({ selectedApp }: LaunchAnalysisProps) {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [targetApp, setTargetApp] = useState(selectedApp.name);
   const [category, setCategory] = useState(selectedApp.category);
   const [customDesc, setCustomDesc] = useState(selectedApp.description || '');
-  const [copiedText, setCopiedText] = useState<string | null>(null);
   const [platform, setPlatform] = useState<'iOS' | 'Android' | 'Both'>(
     selectedApp.platform === 'iOS' || selectedApp.platform === 'Android'
       ? selectedApp.platform
@@ -130,85 +149,33 @@ export default function LaunchAnalysis({ selectedApp }: LaunchAnalysisProps) {
     }
   ];
 
-  const [result, setResult] = useState<AnalysisResult | null>({
-    score: 'High',
-    targetAudience: "Aesthetic gen-z lifestyle trackers, minimalist desk-setup enthusiasts, and high-frequency habit executors.",
-    titleSuggestions: [
-      `${selectedApp.name || 'HabitSphere'} - Routine & Focus Map`,
-      `${selectedApp.name || 'HabitSphere'}: Aesthetic Streak`,
-      `Chill Routines & Cards - ${selectedApp.name || 'HabitSphere'}`
-    ],
-    subtitleSuggestions: [
-      "Custom widgets & gorgeous habits",
-      "Interactive focus maps & cards",
-      "Modern aesthetic wellness logs"
-    ],
-    keywords: ["focus widget", "aesthetic calendar", "habits loop", "routines map", "minimal tracker", "streak builder"],
-    criticalFixes: [
-      "Support configuration redirect link is missing from your app store draft listings.",
-      "Target organic index phrases are highly overlapping inside the primary landing banner.",
-      "The app description length is currently less than 350 characters, reducing SEO discovery indexes."
-    ],
-    checklist: [
-      { task: "Upload 5.5 inch high-contrast visual dark mode mockup frames", done: true },
-      { task: "Define premium 30-character keyword-optimized App Store title", done: true },
-      { task: "Configure a clean online Privacy Policy policy endpoint", done: false },
-      { task: "Draft indexable marketing subtitle featuring primary taglines", done: false },
-      { task: "Set up target push warning reminders in metadata categories", done: false }
-    ]
-  });
+  const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [storeAssets, setStoreAssets] = useState<StoreAssetsResult | null>(null);
+  const [storeAssetsLoading, setStoreAssetsLoading] = useState(false);
+  const [storeAssetsError, setStoreAssetsError] = useState<string | null>(null);
 
-  // Re-synchronize when general selected app changes
+  // Re-synchronize form inputs when the selected app changes; clear any
+  // analysis from the previous app rather than showing stale/fake results.
   useEffect(() => {
     setTargetApp(selectedApp.name);
     setCategory(selectedApp.category);
     setCustomDesc(selectedApp.description || '');
-
-    const defaultTitle = `${selectedApp.name} - Routine & Focus Map`;
-    const defaultSubtitle = "Custom widgets & gorgeous habits";
-    setSelectedTitle(defaultTitle);
-    setSelectedSubtitle(defaultSubtitle);
-
-    setResult({
-      score: 'High',
-      targetAudience: "Aesthetic gen-z lifestyle trackers, minimalist desk-setup enthusiasts, and high-frequency habit executors.",
-      titleSuggestions: [
-        defaultTitle,
-        `${selectedApp.name}: Aesthetic Streak`,
-        `Chill Routines & Cards - ${selectedApp.name}`
-      ],
-      subtitleSuggestions: [
-        defaultSubtitle,
-        "Interactive focus maps & cards",
-        "Modern aesthetic wellness logs"
-      ],
-      keywords: ["focus widget", "aesthetic calendar", "habits loop", "routines map", "minimal tracker", "streak builder"],
-      criticalFixes: [
-        "Support configuration redirect link is missing from your app store draft listings.",
-        "Target organic index phrases are highly overlapping inside the primary landing banner.",
-        "The app description length is currently less than 350 characters, reducing SEO discovery indexes."
-      ],
-      checklist: [
-        { task: "Upload 5.5 inch high-contrast visual dark mode mockup frames", done: true },
-        { task: "Define premium 30-character keyword-optimized App Store title", done: true },
-        { task: "Configure a clean online Privacy Policy policy endpoint", done: false },
-        { task: "Draft indexable marketing subtitle featuring primary taglines", done: false },
-        { task: "Set up target push warning reminders in metadata categories", done: false }
-      ]
-    });
+    setResult(null);
+    setStoreAssets(null);
+    setStoreAssetsError(null);
   }, [selectedApp.id]);
 
-  // Synchronize dynamic mock inputs of suggestions when result changes
+  // Synchronize selected title/subtitle preview when store asset suggestions arrive
   useEffect(() => {
-    if (result) {
-      if (result.titleSuggestions && result.titleSuggestions.length > 0) {
-        setSelectedTitle(result.titleSuggestions[0]);
+    if (storeAssets) {
+      if (storeAssets.titleSuggestions.length > 0) {
+        setSelectedTitle(storeAssets.titleSuggestions[0]);
       }
-      if (result.subtitleSuggestions && result.subtitleSuggestions.length > 0) {
-        setSelectedSubtitle(result.subtitleSuggestions[0]);
+      if (storeAssets.subtitleSuggestions.length > 0) {
+        setSelectedSubtitle(storeAssets.subtitleSuggestions[0]);
       }
     }
-  }, [result]);
+  }, [storeAssets]);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -219,11 +186,9 @@ export default function LaunchAnalysis({ selectedApp }: LaunchAnalysisProps) {
 
   const handleCopyText = (text: string) => {
     navigator.clipboard.writeText(text);
-    setCopiedText(text);
     setCopiedWord(text);
     showToast(`Copied text: "${text.substring(0, 24)}..."`);
     setTimeout(() => {
-      setCopiedText(null);
       setCopiedWord(null);
     }, 2000);
   };
@@ -232,100 +197,44 @@ export default function LaunchAnalysis({ selectedApp }: LaunchAnalysisProps) {
     e.preventDefault();
     setLoading(true);
     setErrorMsg(null);
+    setResult(null);
 
     try {
-      const res = await fetch('/api/gemini/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          appName: targetApp,
-          category,
-          description: `${customDesc}\n[Optimize for aesthetic target: ${activeDemographic}]`,
-          platform
-        })
+      const analysis = await api.analyzeLaunchReadiness({
+        app_name: targetApp,
+        category,
+        description: customDesc
       });
-
-      if (!res.ok) {
-        throw new Error('AI analysis backend returned a bad response');
-      }
-
-      const parsed: AnalysisResult = await res.json();
-      setResult(parsed);
-      showToast("Multi-point store audit pipeline loaded successfully");
-    } catch (err: any) {
-      console.error(err);
-      
-      // Beautiful local generator fallback designed to match the current custom chosen preset
-      let mockScore: 'High' | 'Medium' | 'Low' = 'High';
-      let targetAud: string;
-      let suggTitles: string[] = [];
-      let suggSubs: string[] = [];
-      let keywordsList: string[] = [];
-      let fixes: string[] = [];
-
-      if (activeDemographic === 'genz') {
-        mockScore = 'High';
-        targetAud = "Socially active Gen-Z wellness creators, high-aesthetic room and desktop curation lovers, and daily habit gamifiers.";
-        suggTitles = [`${targetApp} - Daily Aesthetic Widgets`, `Aesthetic Routines of ${targetApp}`, `${targetApp}: Chill Streak Track`];
-        suggSubs = ["Cozy aesthetic widget boards", "Interactive visual streak maps", "Track goals with beautiful cards"];
-        keywordsList = ["aesthetic widget", "cozy routines", "streak map", "habits sandbox", "dopamine tracker", "dream notes"];
-        fixes = [
-          "Include organic social share rewards directly on your initial step flow.",
-          "ASO keyword density for 'cozy widgets' is under index threshold.",
-          "Visual screenshot frames do not match Apple eye-safety tint guidelines."
-        ];
-      } else if (activeDemographic === 'minimalist') {
-        mockScore = 'High';
-        targetAud = "Mindful visual engineers, Scandinavian silent design enthusiasts, distraction-free planners, and Swiss grid lovers.";
-        suggTitles = [`${targetApp}: Distraction-free`, `Mindful Systems - ${targetApp}`, `${targetApp}: Quiet Everyday`];
-        suggSubs = ["Swiss style mindful calendars", "Mono focus dashboards", "Simple goal index logging"];
-        keywordsList = ["silent planner", "swiss calendar", "mono focus tracker", "gorgeous agenda", "Scandinavian systems", "attention saver"];
-        fixes = [
-          "Listing draft has duplicate technical tag variables in description body.",
-          "Custom Apple HealthKit prompt alerts are missing system configuration headers.",
-          "Swiss grid visual elements do not align on high-DPI desktop view tests."
-        ];
-      } else if (activeDemographic === 'cyber') {
-        mockScore = 'Medium';
-        targetAud = "Late-night terminal programmers, hardware enthusiasts, dark-pixel gamers, and holographic tracker geeks.";
-        suggTitles = [`Cyber ${targetApp}: Gaming Routine`, `${targetApp} Pro: Hologram XP`, `Synth Streak Dashboard - ${targetApp}`];
-        suggSubs = ["Level up interactive goals", "Holographic retro dashboard", "Gain daily synth medals"];
-        keywordsList = ["cyber levels", "rpg achievements", "synth gamification", "neon checklist", "terminal routines", "xp engine"];
-        fixes = [
-          "Game Center token sync contains minor handshaking delays under slow connections.",
-          "Organic App Store search index for category ranking remains uncalibrated.",
-          "Metadata description is lacking technical schema definitions."
-        ];
-      } else {
-        mockScore = 'High';
-        targetAud = "High-efficiency tech startup founders, solo SaaS builders, Notion routine system geeks, and execution-speed makers.";
-        suggTitles = [`${targetApp}: Founder System CRM`, `KPI Focus Routine - ${targetApp}`, `${targetApp}: Quick Business Logs`];
-        suggSubs = ["Solopreneur SaaS workflow boards", "Track high-velocity milestones", "Clean target audit maps"];
-        keywordsList = ["founder crm", "executive focus planner", "milestone database", "kpi metrics logs", "speed routine", "automation board"];
-        fixes = [
-          "Missing visual compliance headers inside the custom privacy policy legal URL.",
-          "Draft organic listing is under 1500 characters, weakening search weight points.",
-          "The subscription page requires high-fidelity trial slider components."
-        ];
-      }
 
       setResult({
-        score: mockScore,
-        targetAudience: targetAud,
-        titleSuggestions: suggTitles,
-        subtitleSuggestions: suggSubs,
-        keywords: keywordsList,
-        criticalFixes: fixes,
-        checklist: [
-          { task: "Generate gorgeous high-contrast dark-mode image mockups", done: true },
-          { task: "Add ASO metadata containing high-weight root search phrases", done: true },
-          { task: "Draft verified standard online Privacy Policy policy endpoint", done: false },
-          { task: "Enable Apple Health sandbox testing credentials IDs", done: false },
-          { task: "Register developer draft support coordinates inside store", done: false }
-        ]
+        score: scoreFromLaunchScore(analysis.launch_score),
+        targetAudience: '',
+        titleSuggestions: [],
+        subtitleSuggestions: [],
+        keywords: [],
+        criticalFixes: analysis.issues_found,
+        checklist: analysis.recommendations.map((task) => ({ task, done: false }))
       });
+      showToast("Launch readiness analysis complete");
 
-      showToast(`Simulation updated! Optimized for ${activeDemographic.toUpperCase()} preset.`);
+      // Store Assets is a separate action-engine call, keyed on the app the
+      // analysis was persisted against.
+      setStoreAssetsLoading(true);
+      setStoreAssetsError(null);
+      try {
+        const assets = await api.getStoreAssets(analysis.app_id);
+        setStoreAssets({
+          titleSuggestions: extractSuggestions(assets.app_store),
+          subtitleSuggestions: extractSuggestions(assets.google_play),
+          reasoning: assets.reasoning || []
+        });
+      } catch (assetsErr) {
+        setStoreAssetsError(assetsErr instanceof Error ? assetsErr.message : 'Failed to load store assets');
+      } finally {
+        setStoreAssetsLoading(false);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Launch readiness analysis failed.');
     } finally {
       setLoading(false);
     }
@@ -810,7 +719,7 @@ export default function LaunchAnalysis({ selectedApp }: LaunchAnalysisProps) {
                       Identified Audience Persona
                     </span>
                     <p className="text-[11px] text-slate-700 font-bold leading-normal mt-1">
-                      {result.targetAudience}
+                      {result.targetAudience || 'Not available from the current analysis.'}
                     </p>
                   </div>
                 </div>
@@ -942,8 +851,18 @@ export default function LaunchAnalysis({ selectedApp }: LaunchAnalysisProps) {
                       </span>
                     </div>
 
+                    {storeAssetsLoading && (
+                      <p className="text-[11px] font-bold text-slate-400 py-2">Generating store asset suggestions…</p>
+                    )}
+                    {storeAssetsError && (
+                      <p className="text-[11px] font-bold text-[#ba1a1a] py-2">{storeAssetsError}</p>
+                    )}
+                    {!storeAssetsLoading && !storeAssetsError && (storeAssets?.titleSuggestions.length ?? 0) === 0 && (
+                      <p className="text-[11px] font-bold text-slate-400 py-2">No title suggestions yet.</p>
+                    )}
+
                     <div className="space-y-2">
-                      {result.titleSuggestions.map((titleText, idx) => {
+                      {(storeAssets?.titleSuggestions ?? []).map((titleText, idx) => {
                         const isActiveInMock = selectedTitle === titleText;
                         return (
                           <motion.div
@@ -995,8 +914,12 @@ export default function LaunchAnalysis({ selectedApp }: LaunchAnalysisProps) {
                       </span>
                     </div>
 
+                    {!storeAssetsLoading && !storeAssetsError && (storeAssets?.subtitleSuggestions.length ?? 0) === 0 && (
+                      <p className="text-[11px] font-bold text-slate-400 py-2">No subtitle suggestions yet.</p>
+                    )}
+
                     <div className="space-y-2">
-                      {result.subtitleSuggestions.map((subText, idx) => {
+                      {(storeAssets?.subtitleSuggestions ?? []).map((subText, idx) => {
                         const isActiveInMock = selectedSubtitle === subText;
                         return (
                           <motion.div
@@ -1052,6 +975,9 @@ export default function LaunchAnalysis({ selectedApp }: LaunchAnalysisProps) {
                   </span>
                 </div>
 
+                {result.keywords.length === 0 && (
+                  <p className="text-[11px] font-bold text-slate-400 py-1">No keyword suggestions available yet.</p>
+                )}
                 <div className="flex flex-wrap gap-2 pt-0.5">
                   {result.keywords.map((word, idx) => {
                     const isCopied = copiedWord === word;
@@ -1134,7 +1060,12 @@ export default function LaunchAnalysis({ selectedApp }: LaunchAnalysisProps) {
               </div>
 
             </div>
-          ) : null}
+          ) : (
+            <div className="glass-card p-12 text-center rounded-[2.5rem] border-white/80 space-y-3 min-h-[300px] flex flex-col items-center justify-center">
+              <span className="material-symbols-outlined text-[40px] text-slate-300">rocket_launch</span>
+              <p className="text-xs font-bold text-slate-400">Run an analysis to see your launch readiness report.</p>
+            </div>
+          )}
         </div>
       </div>
     </div>

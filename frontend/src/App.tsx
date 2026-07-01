@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { TabType, AppModel, CompetitorItem, KeywordItem, AlertMessage } from './types';
 import { motion, AnimatePresence } from 'motion/react';
+import * as api from './services/api';
 
 // Centralised Feature workspace imports
 import Sidebar from './components/Sidebar';
@@ -20,6 +21,7 @@ import FutureAiActions from './components/FutureAiActions';
 import AddNewProjectModal from './components/AddNewProjectModal';
 import FounderLogo from './components/FounderLogo';
 import CustomCursor from './components/CustomCursor';
+import { appReadToModel, competitorReadToItem } from './services/api';
 
 export default function App() {
   // 1. Core State Managers
@@ -31,117 +33,46 @@ export default function App() {
   // User Account profile states
   const [userName, setUserName] = useState('Nik Patel');
   const [userEmail, setUserEmail] = useState('nik@applaunch.ai');
+  const [isGuestMode, setIsGuestMode] = useState(true);
 
-  // Trackable registered apps database
-  const [appsList, setAppsList] = useState<AppModel[]>([
-    {
-      id: 'fitai',
-      name: 'FitAI: Workout Planner',
-      subtitle: 'AI-Powered Workouts & Meal Plans',
-      description: 'FitAI is your custom AI fitness coach. Receive personalized workout plans, log daily activity, track your nutrition, and achieve your wellness goals faster with smart algorithms tailored for your body and lifestyle.',
-      category: 'Health & Fitness',
-      platform: 'Both',
-      rating: 4.8,
-      reviewsCount: '12K',
-      downloads: '128.4K',
-      downloadsTrend: 18.6,
-      revenue: '$98.7K',
-      revenueTrend: 22.4,
-      avgRatingTrend: 0.3,
-      conversionRate: '12.6%',
-      conversionRateTrend: 7.5,
-      iconBg: 'bg-gradient-to-br from-[#4441cc] to-[#8718ba]',
-      iconName: 'favorite',
-      keywords: ['workout', 'fitness coach', 'diet planner', 'ai fitness', 'health tracker', 'muscles log'],
-      screenshots: [
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuBCYWIfswP7O2N6TEaJztUoEbOqm8V_Kgy-sLyrNL6BFBPzmm1ggeJggKpAvu56HYGUEiopAXWWOkuSSJvxzs6WoUp1jOVp4bKVUU2vc2LE96qiqHrfULHyVLjZRQ-JPoKjeNZ1NNWlAgZsXDYl9c4UViQG67kqDuzVEs5XOD6VTWhd0fcPwIdcGZao9VlZ2MVfqsh6hvyl9oSBtPcfTM4azyWVrAX7pDOrMQ9IVHBcrFOl6Ljeg_oGDYMO28J9J6AplxcJhVdVvmo',
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuB7WajAhgL_ixgnof1XWGMlKi6RlguJ7IcXBjRyeNPmwv0d9_jAo51nZV6bf8nYsJW_dMLMtMHv0n479U-BpaDFhfe6HVHvw2n4AHpR5zXo9qIKpwv2DH9AecTqQgyEevCuzzdQOTPTeCLegK0rmERIDKwQ85HIZLLF8y3h5ArFTD1uwcCapuC1mEtd2i7LdFiUgvzUaoJyA8XesfuZTjHtKI0K9kGgJA0NogChkL9FKPZ8rwU1ADnG4DH_G3kwm_29M0wx1Wrp75c',
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuCeR3PMjL8HnqpXmQQveHzid-ACsF9RwwmymJUYsgrL2NWT4L0tWaOcVysxDIOO5JCRiS0O5rDaMgy3jHVwVxjNX3bqUBLuHzX22o-kYnusKcU9f9ADI26oEUldwrbh2WeYUi0nzIZButfr12d2MBcVISWIIrC4jeitISToh3HDmZm6VchgRBx0WU_ARIDixQT1ZCYGXDihPgvaXjhljl3rv9V52F9TKKcMB693T6r6hODprEiBeIneYgHYp4Gsz3Q68CjUsPfbKgk'
-      ]
-    },
-    {
-      id: 'pocketrpg',
-      name: 'Pocket RPG: Hero Guild',
-      subtitle: 'Idle RPG Battle Adventure',
-      description: 'Explore mystical dungeons, summon rare warriors, forge epic legendary equipment, and compete in multiplayer boss battles in this casual, highly immersive idle role-playing game.',
-      category: 'Games / Role Playing',
-      platform: 'Both',
-      rating: 4.6,
-      reviewsCount: '8.5K',
-      downloads: '85.2K',
-      downloadsTrend: 12.3,
-      revenue: '$64.5K',
-      revenueTrend: 14.8,
-      avgRatingTrend: 0.2,
-      conversionRate: '9.2%',
-      conversionRateTrend: 5.1,
-      iconBg: 'bg-gradient-to-br from-[#8718ba] to-[#e9b3ff]',
-      iconName: 'sports_esports',
-      keywords: ['idle rpg', 'hero guild', 'dungeon quest', 'dragon slayer', 'summon adventure', 'pixel battle'],
-      screenshots: [
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuBCYWIfswP7O2N6TEaJztUoEbOqm8V_Kgy-sLyrNL6BFBPzmm1ggeJggKpAvu56HYGUEiopAXWWOkuSSJvxzs6WoUp1jOVp4bKVUU2vc2LE96qiqHrfULHyVLjZRQ-JPoKjeNZ1NNWlAgZsXDYl9c4UViQG67kqDuzVEs5XOD6VTWhd0fcPwIdcGZao9VlZ2MVfqsh6hvyl9oSBtPcfTM4azyWVrAX7pDOrMQ9IVHBcrFOl6Ljeg_oGDYMO28J9J6AplxcJhVdVvmo',
-        'https://lh3.googleusercontent.com/aida-public/AB6AXuB7WajAhgL_ixgnof1XWGMlKi6RlguJ7IcXBjRyeNPmwv0d9_jAo51nZV6bf8nYsJW_dMLMtMHv0n479U-BpaDFhfe6HVHvw2n4AHpR5zXo9qIKpwv2DH9AecTqQgyEevCuzzdQOTPTeCLegK0rmERIDKwQ85HIZLLF8y3h5ArFTD1uwcCapuC1mEtd2i7LdFiUgvzUaoJyA8XesfuZTjHtKI0K9kGgJA0NogChkL9FKPZ8rwU1ADnG4DH_G3kwm_29M0wx1Wrp75c'
-      ]
-    }
-  ]);
+  // Trackable registered apps - loaded from the backend (GET /api/v1/apps/)
+  const [appsList, setAppsList] = useState<AppModel[]>([]);
+  const [selectedApp, setSelectedApp] = useState<AppModel | null>(null);
+  const [appsLoading, setAppsLoading] = useState(true);
+  const [appsError, setAppsError] = useState<string | null>(null);
 
-  // Selected focused app state (defaults to FitAI)
-  const [selectedApp, setSelectedApp] = useState<AppModel>(appsList[0]);
+  useEffect(() => {
+    let cancelled = false;
+    setAppsLoading(true);
+    setAppsError(null);
+    api.listApps()
+      .then((apps) => {
+        if (cancelled) return;
+        const mapped = apps.map(appReadToModel);
+        setAppsList(mapped);
+        setSelectedApp((current) => current ?? mapped[0] ?? null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setAppsError(err instanceof Error ? err.message : 'Failed to load apps');
+      })
+      .finally(() => {
+        if (!cancelled) setAppsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Handle active app updates reactively
   const handleUpdateActiveApp = (updatedApp: AppModel) => {
     setSelectedApp(updatedApp);
     const updatedList = appsList.map((app) => (app.id === updatedApp.id ? updatedApp : app));
     setAppsList(updatedList);
-  };
 
-  // Add Custom App state form parameters
-  const [newAppName, setNewAppName] = useState('');
-  const [newSub, setNewSub] = useState('');
-  const [newCat, setNewCat] = useState('Health & Fitness');
-  const [newPlat, setNewPlat] = useState<'iOS' | 'Android' | 'Both'>('Both');
-  const [newDesc, setNewDesc] = useState('');
-
-  const submitAddApp = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newAppName.trim()) return;
-
-    const added: AppModel = {
-      id: Math.random().toString(),
-      name: newAppName,
-      subtitle: newSub || 'Automated AI Optimization pending',
-      category: newCat,
-      platform: newPlat,
-      description: newDesc || 'Add descriptive logs to initiate launch audits.',
-      rating: 5.0,
-      reviewsCount: '0',
-      downloads: '0K',
-      downloadsTrend: 0,
-      revenue: '$0K',
-      revenueTrend: 0,
-      avgRatingTrend: 0,
-      conversionRate: '0%',
-      conversionRateTrend: 0,
-      iconBg: 'bg-gradient-to-br from-[#006970] to-[#00eefc]',
-      iconName: 'rocket_launch',
-      keywords: ['new app', 'ASO optimization'],
-      screenshots: []
-    };
-
-    const expandedList = [added, ...appsList];
-    setAppsList(expandedList);
-    setSelectedApp(added); // Autofocus newly added
-    setAddAppModalOpen(false);
-
-    // Reset fields
-    setNewAppName('');
-    setNewSub('');
-    setNewCat('Health & Fitness');
-    setNewPlat('Both');
-    setNewDesc('');
-
-    // Trigger feedback notification
-    addAlertNotification('App Added', `Successfully added "${newAppName}" to tracked FounderOS workspaces. Run an AI Launch check next!`, 'info');
+    api.updateApp(updatedApp.id, { name: updatedApp.name }).catch((err) => {
+      addAlertNotification('Update Failed', err instanceof Error ? err.message : 'Could not save app changes.', 'critical');
+    });
   };
 
   // Central Notification state logs
@@ -176,114 +107,35 @@ export default function App() {
     setAlerts([freshAlert, ...alerts]);
   };
 
-  // Competitors database dynamically segmented based on the selected app's category
-  const getCompetitorsForApp = (appId: string): CompetitorItem[] => {
-    if (appId === 'fitai') {
-      return [
-        {
-          id: 'c1',
-          name: 'HealthyMe: Wellness Planner',
-          category: 'Health & Fitness',
-          rating: 4.7,
-          reviewsCount: '14.2K',
-          version: 'v3.8.4',
-          lastUpdated: '6 days ago',
-          releaseNotes: 'Integrated dark mode widget templates and patched local database indexing delay.',
-          descriptionChanges: 'Added mentions of minimalist routine logs + calories counting.',
-          screenshotUpdates: 'Updated screenshots with white device frames and premium shadow offsets.',
-          latestSnapshotDate: 'June 21, 2026',
-          estReach: '100K+',
-          iconBg: 'bg-rose-100/40',
-          iconSymbol: 'favorite'
-        },
-        {
-          id: 'c3',
-          name: 'Lifesum: Lifestyle tracker',
-          category: 'General Fitness',
-          rating: 4.5,
-          reviewsCount: '92.5K',
-          version: 'v5.2.1',
-          lastUpdated: '3 days ago',
-          releaseNotes: 'Optimized onboarding screens transition and fixed water logging widget crash.',
-          descriptionChanges: 'Revised metadata descriptions for wellness goals tracking.',
-          screenshotUpdates: 'Reformatted slide labeled with calorie planner summaries in German.',
-          latestSnapshotDate: 'June 20, 2026',
-          estReach: '10M+',
-          iconBg: 'bg-orange-100/40',
-          iconSymbol: 'self_improvement'
-        },
-        {
-          id: 'c4',
-          name: 'FitTrack: Workout Planner',
-          category: 'Health & Fitness',
-          rating: 4.6,
-          reviewsCount: '28.4K',
-          version: 'v2.14.0',
-          lastUpdated: '1 week ago',
-          releaseNotes: 'Performance tuning for workout logging database indexes and offline caching.',
-          descriptionChanges: 'Expanded keyword inclusion for daily routines and custom training sets.',
-          screenshotUpdates: 'Updated screenshots featuring direct fitness summary screens.',
-          latestSnapshotDate: 'June 19, 2026',
-          estReach: '500K+',
-          iconBg: 'bg-emerald-100/40',
-          iconSymbol: 'fitness_center'
-        }
-      ];
-    } else {
-      return [
-        {
-          id: 'c2',
-          name: 'Synth Dash: Neon Runner',
-          category: 'Rhythm Arcade Game',
-          rating: 4.8,
-          reviewsCount: '48.1K',
-          version: 'v1.12.0',
-          lastUpdated: '2 weeks ago',
-          releaseNotes: 'Added 2 new high-frequency synth tracks and optimized canvas rendering latency.',
-          descriptionChanges: 'Keyword updates for rhythm runners and custom game settings.',
-          screenshotUpdates: 'Mockups updated to feature neon cyberpunk outline effects.',
-          latestSnapshotDate: 'June 18, 2026',
-          estReach: '1M+',
-          iconBg: 'bg-amber-100/40',
-          iconSymbol: 'sports_esports'
-        },
-        {
-          id: 'c5',
-          name: 'Tap Quest: Hero Adventure',
-          category: 'Games / RPG',
-          rating: 4.6,
-          reviewsCount: '15.5K',
-          version: 'v4.1.2',
-          lastUpdated: '4 days ago',
-          releaseNotes: 'Extended quest chapters, added double gold weekend systems and offline combat logs.',
-          descriptionChanges: 'Revised description copy describing direct battle elements.',
-          screenshotUpdates: 'Updated screens showcasing active summoning grids and level tiers.',
-          latestSnapshotDate: 'June 22, 2026',
-          estReach: '500K+',
-          iconBg: 'bg-indigo-100/40',
-          iconSymbol: 'sports_esports'
-        },
-        {
-          id: 'c6',
-          name: 'Raid Lords: Idle Guild',
-          category: 'Games / RPG',
-          rating: 4.5,
-          reviewsCount: '110.8K',
-          version: 'v12.3.0',
-          lastUpdated: '10 days ago',
-          releaseNotes: 'Fixed graphics performance bottlenecks, added legendary warrior cards and team trials.',
-          descriptionChanges: 'Added RPG battle optimization tags.',
-          screenshotUpdates: 'Promotional visual cards showing 5v5 boss arenas and equipment forging.',
-          latestSnapshotDate: 'June 15, 2026',
-          estReach: '10M+',
-          iconBg: 'bg-rose-100/40',
-          iconSymbol: 'sports_esports'
-        }
-      ];
-    }
-  };
+  // Competitors for the selected app - loaded from GET /api/v1/competitors/?app_id=
+  const [competitors, setCompetitors] = useState<CompetitorItem[]>([]);
+  const [competitorsLoading, setCompetitorsLoading] = useState(false);
+  const [competitorsError, setCompetitorsError] = useState<string | null>(null);
 
-  const competitors = getCompetitorsForApp(selectedApp.id);
+  useEffect(() => {
+    if (!selectedApp) {
+      setCompetitors([]);
+      return;
+    }
+    let cancelled = false;
+    setCompetitorsLoading(true);
+    setCompetitorsError(null);
+    api.listCompetitors(selectedApp.id)
+      .then((items) => {
+        if (cancelled) return;
+        setCompetitors(items.map(competitorReadToItem));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setCompetitorsError(err instanceof Error ? err.message : 'Failed to load competitors');
+      })
+      .finally(() => {
+        if (!cancelled) setCompetitorsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedApp?.id]);
 
   // Raw keywords dataset linked to app keywords
   const initialKeywords: KeywordItem[] = [
@@ -300,6 +152,77 @@ export default function App() {
     setSelectedApp(app);
     setCurrentTab('overview'); // route overview first
   };
+
+  // Handle guest mode toggle (for development/testing)
+  useEffect(() => {
+    // In production, this would be determined by auth state
+    // For now, we'll keep it as guest mode by default
+    setIsGuestMode(true);
+  }, []);
+
+  // Loading / error / empty states for the initial apps fetch, before any
+  // app-scoped screen (which all assume a selected app) can render.
+  if (appsLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f2f2f7]">
+        <div className="glass-card p-8 rounded-[2rem] border-white/80 text-center space-y-3">
+          <span className="material-symbols-outlined text-[40px] text-primary animate-spin">progress_activity</span>
+          <p className="text-xs font-bold text-slate-500">Loading your apps…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (appsError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f2f2f7] p-4">
+        <div className="glass-card p-8 rounded-[2rem] border-white/80 text-center space-y-3 max-w-md">
+          <span className="material-symbols-outlined text-[40px] text-[#ba1a1a]">error</span>
+          <p className="text-sm font-black text-slate-800">Couldn't load your apps</p>
+          <p className="text-xs font-semibold text-slate-500">{appsError}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="liquid-button px-5 py-2.5 rounded-xl text-white font-extrabold text-xs mx-auto"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!selectedApp) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f2f2f7] p-4">
+        <div className="glass-card p-8 rounded-[2rem] border-white/80 text-center space-y-4 max-w-md">
+          <span className="material-symbols-outlined text-[40px] text-primary">rocket_launch</span>
+          <p className="text-sm font-black text-slate-800">No apps tracked yet</p>
+          <p className="text-xs font-semibold text-slate-500">Add your first app to start using FounderOS.</p>
+          <button
+            onClick={() => setAddAppModalOpen(true)}
+            className="liquid-button px-5 py-2.5 rounded-xl text-white font-extrabold text-xs mx-auto"
+          >
+            Add New Project
+          </button>
+        </div>
+        <AddNewProjectModal
+          isOpen={addAppModalOpen}
+          onClose={() => setAddAppModalOpen(false)}
+          onAddProject={(added) => {
+            api.createApp(added.name)
+              .then((created) => {
+                const persisted: AppModel = { ...added, id: created.id };
+                setAppsList([persisted, ...appsList]);
+                setSelectedApp(persisted);
+              })
+              .catch((err) => {
+                addAlertNotification('Project Creation Failed', err instanceof Error ? err.message : 'Could not save app to the backend.', 'critical');
+              });
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen relative font-sans overflow-x-hidden bg-[#f2f2f7]">
@@ -330,6 +253,7 @@ export default function App() {
         onOpenUpgradeModal={() => setUpgradeModalOpen(true)}
         userName={userName}
         userEmail={userEmail}
+        isGuestMode={isGuestMode} // Pass guest mode prop
       />
 
       {/* 4. Responsive Mobile Drawer Override */}
@@ -343,7 +267,7 @@ export default function App() {
             <div className="flex items-center justify-between border-b pb-4 mb-2">
               <div className="flex items-center gap-2">
                 <FounderLogo size="sm" className="drop-shadow-sm" />
-                <span className="font-headline font-black text-lg tracking-tight">
+                <span className="font-headline font-black text-lg text-primary tracking-tight">
                   <span className="text-slate-900">Founder</span>
                   <span className="text-[#a855f7]">OS</span>
                 </span>
@@ -355,7 +279,7 @@ export default function App() {
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
-            
+
             <nav className="flex-1 space-y-4 overflow-y-auto pr-1">
               <div>
                 <h3 className="px-4 text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
@@ -481,7 +405,12 @@ export default function App() {
               )}
 
               {currentTab === 'competitors' && (
-                <CompetitorIntel initialCompetitors={competitors} />
+                <CompetitorIntel
+                  appId={selectedApp.id}
+                  initialCompetitors={competitors}
+                  isLoading={competitorsLoading}
+                  loadError={competitorsError}
+                />
               )}
 
               {currentTab === 'aso' && (
@@ -495,7 +424,7 @@ export default function App() {
                 <KeywordIntel initialKeywords={initialKeywords} />
               )}
 
-              {currentTab === 'reviews' && <ReviewIntel />}
+              {currentTab === 'reviews' && <ReviewIntel selectedApp={selectedApp} />}
 
               {currentTab === 'games' && <GameIntel />}
 
@@ -575,10 +504,16 @@ export default function App() {
         isOpen={addAppModalOpen}
         onClose={() => setAddAppModalOpen(false)}
         onAddProject={(added) => {
-          const expandedList = [added, ...appsList];
-          setAppsList(expandedList);
-          setSelectedApp(added); // Autofocus newly added
-          addAlertNotification('Project Added', `Successfully added "${added.name}" as an active FounderOS workspace!`, 'info');
+          api.createApp(added.name)
+            .then((created) => {
+              const persisted: AppModel = { ...added, id: created.id };
+              setAppsList([persisted, ...appsList]);
+              setSelectedApp(persisted); // Autofocus newly added
+              addAlertNotification('Project Added', `Successfully added "${added.name}" as an active FounderOS workspace!`, 'info');
+            })
+            .catch((err) => {
+              addAlertNotification('Project Creation Failed', err instanceof Error ? err.message : 'Could not save app to the backend.', 'critical');
+            });
         }}
       />
 

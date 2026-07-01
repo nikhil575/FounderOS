@@ -14,6 +14,7 @@ from ..auth import (
     SECRET_KEY,
     ALGORITHM,
 )
+from ..core.config import settings
 from ..database import get_db
 from ..schemas import UserCreate, UserRead, Token, TokenData
 
@@ -56,6 +57,41 @@ def login_user(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        data={"sub": user.email}, expires_delta=access_token_expires
+    )
+    return {"access_token": access_token, "token_type": "bearer"}
+
+
+@router.post("/session", response_model=Token)
+def create_service_session(db: Session = Depends(get_db)):
+    """
+    Issue a session token for the app's single service account.
+
+    Frontend MVP has no per-user login yet, so this lets the client obtain a
+    valid token without ever handling a password client-side: the service
+    account's credentials live only in backend environment variables. The
+    account is auto-provisioned on first call if it doesn't exist yet.
+    """
+    if not settings.SERVICE_ACCOUNT_EMAIL or not settings.SERVICE_ACCOUNT_PASSWORD:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service account is not configured on this server.",
+        )
+
+    user = get_user_by_email(db, settings.SERVICE_ACCOUNT_EMAIL)
+    if not user:
+        user = models.User(
+            email=settings.SERVICE_ACCOUNT_EMAIL,
+            hashed_password=get_password_hash(settings.SERVICE_ACCOUNT_PASSWORD),
+            full_name="FounderOS Service Account",
+            is_active=True,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
         data={"sub": user.email}, expires_delta=access_token_expires

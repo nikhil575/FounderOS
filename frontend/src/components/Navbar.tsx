@@ -25,7 +25,7 @@ export default function Navbar({
   mobileMenuOpen,
   setMobileMenuOpen,
   notificationsCount,
-  onClearNotifications,
+  onClearNotifications
 }: NavbarProps) {
   const [appDropdownOpen, setAppDropdownOpen] = useState(false);
   const [searchVal, setSearchVal] = useState('');

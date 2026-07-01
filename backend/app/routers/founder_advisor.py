@@ -7,7 +7,6 @@ from ..api import deps
 from ..services.founder_advisor_service import FounderAdvisorService
 
 router = APIRouter(
-    prefix="/api/v1/founder-advisor",
     tags=["founder-advisor"],
     responses={404: {"description": "Not found"}},
 )

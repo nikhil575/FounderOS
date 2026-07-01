@@ -9,6 +9,7 @@ interface SidebarProps {
   onOpenUpgradeModal: () => void;
   userName: string;
   userEmail: string;
+  isGuestMode: boolean; // New prop for guest mode
 }
 
 export default function Sidebar({
@@ -18,6 +19,7 @@ export default function Sidebar({
   onOpenUpgradeModal,
   userName,
   userEmail,
+  isGuestMode
 }: SidebarProps) {
   // Navigation tabs with direct icon correlation and title markers
   // Navigation groups with direct icon correlation and title markers
@@ -109,39 +111,55 @@ export default function Sidebar({
         </div>
       </nav>
 
-      {/* Footer Elements */}
-      <div className="mt-auto pt-4 border-t border-white/30">
-
-        {/* User Account Bar */}
-        <div className="flex items-center gap-2 px-1">
-          <div
-            onClick={() => setCurrentTab('settings')}
-            className="w-10 h-10 rounded-full bg-slate-950 overflow-hidden border border-slate-800 cursor-pointer hover:border-primary/50 transition-all flex items-center justify-center shrink-0 relative group"
-          >
-            <img
-              src="https://images.unsplash.com/photo-1464802686167-b939a6910659?auto=format&fit=crop&w=150&h=150&q=80"
-              alt={userName}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-            />
-          </div>
-          <div className="flex-1 overflow-hidden">
-            <p
+      {/* Footer Elements - Only show for authenticated users, hide in guest mode */}
+      {!isGuestMode && (
+        <div className="mt-auto pt-4 border-t border-white/30">
+          {/* User Account Bar */}
+          <div className="flex items-center gap-2 px-1">
+            <div
               onClick={() => setCurrentTab('settings')}
-              className="font-bold text-sm truncate hover:text-primary cursor-pointer transition-colors"
+              className="w-10 h-10 rounded-full bg-slate-950 overflow-hidden border border-slate-800 cursor-pointer hover:border-primary/50 transition-all flex items-center justify-center shrink-0 relative group"
             >
-              {userName}
-            </p>
-            <p className="text-[10px] text-[#464554] truncate font-medium">{userEmail}</p>
+              <img
+                src="https://images.unsplash.com/photo-1464802686167-b939a6910659?auto=format&fit=crop&w=150&h=150&q=80"
+                alt={userName}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+              />
+            </div>
+            <div className="flex-1 overflow-hidden">
+              <p
+                onClick={() => setCurrentTab('settings')}
+                className="font-bold text-sm truncate hover:text-primary cursor-pointer transition-colors"
+              >
+                {userName}
+              </p>
+              <p className="text-[10px] text-[#464554] truncate font-medium">{userEmail}</p>
+            </div>
+            <button
+              onClick={() => setCurrentTab('settings')}
+              className="p-1 text-[#464554] hover:text-primary transition-colors hover:bg-white/40 rounded-lg"
+            >
+              <span className="material-symbols-outlined text-[18px]">settings</span>
+            </button>
           </div>
-          <button
-            onClick={() => setCurrentTab('settings')}
-            className="p-1 text-[#464554] hover:text-primary transition-colors hover:bg-white/40 rounded-lg"
-          >
-            <span className="material-symbols-outlined text-[18px]">settings</span>
-          </button>
         </div>
-      </div>
+      )}
+
+      {/* Show guest indicator in guest mode */}
+      {isGuestMode && (
+        <div className="mt-auto pt-4 border-t border-white/30 text-center">
+          <div className="flex items-center justify-center space-x-3">
+            <span className="material-symbols-outlined text-[24px] text-primary/70">
+              person
+            </span>
+            <span className="text-xs font-medium text-primary/70">Guest Mode</span>
+          </div>
+          <p className="text-xs text-[#464554]/60 mt-1">
+            Some features limited. Sign in for full access.
+          </p>
+        </div>
+      )}
     </aside>
   );
 }
