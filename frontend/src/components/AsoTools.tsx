@@ -174,8 +174,10 @@ export default function AsoTools({ selectedApp, onUpdateApp }: AsoToolsProps) {
 
       triggerToast('Description optimized and synchronized via Gemini ASO Engine!', 'success');
     } catch (e) {
-      console.warn('Using client-side engine mockup for Gemini optimization:', e);
-      
+      if (import.meta.env.DEV) {
+        console.warn('Using client-side engine mockup for Gemini optimization:', e);
+      }
+
       // Premium offline simulated optimization values using selected vibe styles
       let optimizedTitle = title;
       let optimizedSubtitle = subtitle;

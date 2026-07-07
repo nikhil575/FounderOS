@@ -1,3 +1,5 @@
+import time
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from sqlalchemy.orm import Session
@@ -99,6 +101,30 @@ def create_service_session(db: Session = Depends(get_db)):
     return {"access_token": access_token, "token_type": "bearer"}
 
 
+# Short-lived in-process cache for the token-subject → User resolution.
+# The JWT signature and expiry are still verified on every request; only the
+# "does this user row exist" DB query is reused, so a deleted user keeps access
+# for at most _USER_CACHE_TTL_SECONDS after deletion (there is no user-update
+# endpoint, and login/register always query the DB directly). Entries are
+# detached from their originating session; every consumer only reads column
+# attributes (loaded at query time), never relationships.
+_USER_CACHE_TTL_SECONDS = 60
+_user_cache: dict[str, tuple[float, "models.User"]] = {}
+
+
+def _get_user_cached(db: Session, email: str):
+    entry = _user_cache.get(email)
+    if entry and entry[0] > time.monotonic():
+        return entry[1]
+    user = get_user_by_email(db, email)
+    if user is not None:
+        db.expunge(user)
+        _user_cache[email] = (time.monotonic() + _USER_CACHE_TTL_SECONDS, user)
+    else:
+        _user_cache.pop(email, None)
+    return user
+
+
 async def get_current_user(token: str = Depends(OAuth2PasswordBearer(tokenUrl="auth/login")), db: Session = Depends(get_db)):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -113,7 +139,7 @@ async def get_current_user(token: str = Depends(OAuth2PasswordBearer(tokenUrl="a
         token_data = TokenData(email=email)
     except JWTError:
         raise credentials_exception
-    user = get_user_by_email(db, email=token_data.email)
+    user = _get_user_cached(db, email=email)
     if user is None:
         raise credentials_exception
     return user

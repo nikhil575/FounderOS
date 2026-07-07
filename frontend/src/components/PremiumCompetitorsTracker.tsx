@@ -21,6 +21,52 @@ interface PremiumCompetitorsTrackerProps {
   onOpenUpgradeModal: () => void;
 }
 
+// Root cause of the console error this replaced: motion.path animated the
+// raw `d` attribute across multi-keyframe path-string arrays. Even fully
+// isolated from re-renders, motion's generic complex-value string mixer is
+// not reliable for multi-command SVG path morphs (it reproduced on a cold,
+// non-interactive load with no re-renders at all) — it can momentarily emit
+// an undefined numeric token, producing a malformed `d="...undefined..."`
+// and the "Expected moveto path command" error. Fix: never animate `d`.
+// Two static path shapes are layered and cross-faded by opacity (a plain
+// numeric value motion always handles correctly) to keep the same "living
+// wave" look without the fragile shape-morph.
+const FlowWave = React.memo(function FlowWave({ isHovered }: { isHovered: boolean }) {
+  const duration = isHovered ? 4 : 8;
+  return (
+    <div className="absolute right-0 bottom-12 left-0 h-10 pointer-events-none opacity-40 select-none">
+      <svg className="w-full h-full" viewBox="0 0 100 40" preserveAspectRatio="none">
+        <motion.path
+          d={isHovered
+            ? "M 0 20 Q 25 2 50 32 T 100 12 L 100 40 L 0 40 Z"
+            : "M 0 20 Q 25 5 50 25 T 100 15 L 100 40 L 0 40 Z"}
+          fill="url(#indigo-grad-spark)"
+          stroke="rgba(129, 140, 248, 0.25)"
+          strokeWidth="1.5"
+          animate={{ opacity: [1, 0.55, 1] }}
+          transition={{ repeat: Infinity, duration, ease: "easeInOut" }}
+        />
+        <motion.path
+          d={isHovered
+            ? "M 0 20 Q 25 18 50 12 T 100 28 L 100 40 L 0 40 Z"
+            : "M 0 20 Q 25 12 50 18 T 100 22 L 100 40 L 0 40 Z"}
+          fill="url(#indigo-grad-spark)"
+          stroke="rgba(129, 140, 248, 0.25)"
+          strokeWidth="1.5"
+          animate={{ opacity: [0, 0.45, 0] }}
+          transition={{ repeat: Infinity, duration, ease: "easeInOut" }}
+        />
+        <defs>
+          <linearGradient id="indigo-grad-spark" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="rgba(99, 102, 241, 0.15)" />
+            <stop offset="100%" stopColor="rgba(99, 102, 241, 0)" />
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+  );
+});
+
 export default function PremiumCompetitorsTracker({
   competitors,
   setCurrentTab,
@@ -141,7 +187,13 @@ export default function PremiumCompetitorsTracker({
 
       {/* Right Column: Premium Interactive Cards Row */}
       <div className="flex-[2] grid grid-cols-1 sm:grid-cols-3 gap-5 items-stretch z-10 relative">
-        {competitors.slice(0, 3).map((comp) => {
+        {competitors.length === 0 ? (
+          <div className="sm:col-span-3 glass-card p-8 rounded-3xl border-white/70 text-center flex flex-col items-center justify-center gap-2 min-h-[180px]">
+            <Compass className="w-7 h-7 text-slate-300" />
+            <p className="font-headline font-bold text-slate-600 text-sm">No competitors tracked yet</p>
+            <p className="text-xs text-slate-400 max-w-xs">Add a rival app in Competitor Intelligence to see it here.</p>
+          </div>
+        ) : competitors.slice(0, 3).map((comp) => {
           const stats = signals[comp.id] || { intensity: 88, change: 1.2, activePulse: true };
           const isHovered = hoveredCard === comp.id;
 
@@ -201,40 +253,7 @@ export default function PremiumCompetitorsTracker({
                 </AnimatePresence>
 
                 {/* Decorative Subtle Flow Wave (Animated SVG sparkline representing signal updates) */}
-                <div className="absolute right-0 bottom-12 left-0 h-10 pointer-events-none opacity-40 select-none">
-                  <svg className="w-full h-full" viewBox="0 0 100 40" preserveAspectRatio="none">
-                    <motion.path
-                      d="M 0 20 Q 25 5 50 25 T 100 15 L 100 40 L 0 40 Z"
-                      fill="url(#indigo-grad-spark)"
-                      stroke="rgba(129, 140, 248, 0.25)"
-                      strokeWidth="1.5"
-                      animate={{
-                        d: isHovered 
-                          ? [
-                              "M 0 20 Q 25 2 50 32 T 100 12 L 100 40 L 0 40 Z",
-                              "M 0 20 Q 25 18 50 12 T 100 28 L 100 40 L 0 40 Z",
-                              "M 0 20 Q 25 2 50 32 T 100 12 L 100 40 L 0 40 Z"
-                            ]
-                          : [
-                              "M 0 20 Q 25 5 50 25 T 100 15 L 100 40 L 0 40 Z",
-                              "M 0 20 Q 25 12 50 18 T 100 22 L 100 40 L 0 40 Z",
-                              "M 0 20 Q 25 5 50 25 T 100 15 L 100 40 L 0 40 Z"
-                            ]
-                      }}
-                      transition={{
-                        repeat: Infinity,
-                        duration: isHovered ? 4 : 8,
-                        ease: "easeInOut"
-                      }}
-                    />
-                    <defs>
-                      <linearGradient id="indigo-grad-spark" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="rgba(99, 102, 241, 0.15)" />
-                        <stop offset="100%" stopColor="rgba(99, 102, 241, 0)" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                </div>
+                <FlowWave isHovered={isHovered} />
 
                 {/* Top Row: App details */}
                 <div>

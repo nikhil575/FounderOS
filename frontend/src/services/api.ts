@@ -4,7 +4,7 @@
 
 import { AppModel, CompetitorItem } from '../types';
 
-const BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8000';
+const BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://127.0.0.1:8124';
 const TOKEN_STORAGE_KEY = 'founderos_session_token';
 
 export class ApiError extends Error {
@@ -13,6 +13,22 @@ export class ApiError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+// Turns a raw fetch/API error into plain language for display, while keeping
+// the original technical detail available if it isn't one of the known cases.
+export function getFriendlyErrorMessage(err: unknown): string {
+  if (err instanceof TypeError && /fetch/i.test(err.message)) {
+    return "We couldn't reach the server. Check your connection and try again.";
+  }
+  if (err instanceof ApiError) {
+    if (err.status === 401) return 'Your session expired. Refreshing the page should fix this.';
+    if (err.status >= 500) return "Something went wrong on our end. Please try again in a moment.";
+    if (/no active store accounts/i.test(err.message)) {
+      return "This app isn't connected to a live App Store or Google Play account yet, so there's nothing to analyze.";
+    }
+  }
+  return err instanceof Error ? err.message : 'Something went wrong. Please try again.';
 }
 
 async function extractErrorMessage(res: Response): Promise<string> {
@@ -225,6 +241,397 @@ export function parseReviewIntelligence(intel: ReviewIntelligenceRead) {
     topRequestedFeatures: safeParseJsonArray(intel.top_requested_features),
     positiveThemes: safeParseJsonArray(intel.positive_themes),
   };
+}
+
+// ---- Mission Control data sources ----
+// Typed clients for the workspace / brief / execution / workflow APIs the
+// Mission Control dashboard consumes. All shapes mirror backend schemas.
+
+export interface GrowthScoreRead {
+  id: string;
+  app_id: string;
+  launch_score: number | null;
+  visibility_score: number | null;
+  conversion_score: number | null;
+  metadata_score: number | null;
+  reviews_score: number | null;
+  competition_score: number | null;
+  overall_score: number;
+  ai_summary: string | null;
+  recorded_at: string | null;
+}
+
+export interface ActionPlanRead {
+  id: string;
+  app_id: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  priority: string;
+  estimated_impact: string | null;
+  effort: string | null;
+  status: 'pending' | 'in_progress' | 'completed' | 'dismissed';
+  ai_reasoning: string | null;
+  generated_from: string | null;
+  completed_at: string | null;
+  created_at: string | null;
+}
+
+export interface AIMemoryRead {
+  id: string;
+  app_id: string;
+  app_summary: string | null;
+  target_audience: string | null;
+  category: string | null;
+  positioning: string | null;
+  tone_of_voice: string | null;
+  competitors_summary: string | null;
+  strengths: string[];
+  weaknesses: string[];
+  opportunities: string[];
+  risks: string[];
+  current_growth_stage: string | null;
+  confidence_score: number;
+  last_updated: string | null;
+  created_at: string | null;
+}
+
+export interface WorkspaceResponse {
+  app_id: string;
+  memory: AIMemoryRead | null;
+  growth_score: GrowthScoreRead | null;
+  open_tasks: ActionPlanRead[];
+  completed_tasks: ActionPlanRead[];
+  history_summary: {
+    total_analyses: number;
+    total_actions: number;
+    completed_actions: number;
+    dismissed_actions: number;
+    score_snapshots: number;
+    first_analysis_at: string | null;
+    last_analysis_at: string | null;
+  };
+}
+
+export interface GrowthHistoryResponse {
+  app_id: string;
+  scores: GrowthScoreRead[];
+  trend: 'improving' | 'declining' | 'stable' | 'insufficient_data' | null;
+}
+
+export interface DailyBriefResponse {
+  id: string;
+  app_id: string;
+  headline: string;
+  status: string; // Healthy | Needs Attention | Critical
+  executive_summary: {
+    what_happened: string;
+    what_changed: string;
+    do_first: string;
+    why_it_matters: string;
+    if_ignored: string;
+  };
+  highest_priority: Record<string, any> | null;
+  top_priorities: Record<string, any>[];
+  quick_wins: Record<string, any>[];
+  watchlist: Record<string, any>[];
+  estimated_growth: string | null;
+  recommended_focus: string | null;
+  score: { overall: number | null; delta: number | null };
+  recent_activity: {
+    analyses_last_7_days: number;
+    events_last_7_days: number;
+    open_action_plans: number;
+  };
+  cached: boolean;
+  generated_at: string | null;
+  expires_at: string | null;
+}
+
+export interface ExecutionTaskRead {
+  id: string;
+  app_id: string;
+  execution_type: string;
+  priority: number;
+  status: 'pending' | 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+  created_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  retry_count: number;
+  max_retries: number;
+  failure_reason: string | null;
+  duration_ms: number | null;
+  generated_by: string;
+  template_version: number;
+  input_context: Record<string, any>;
+  metadata: Record<string, any>;
+}
+
+export interface ExecutionTaskDetail extends ExecutionTaskRead {
+  results: {
+    attempt: number;
+    succeeded: boolean;
+    output: Record<string, any> | null;
+    raw_output: string | null;
+    error: string | null;
+    engine: string;
+    model_used: string | null;
+    duration_ms: number | null;
+    created_at: string | null;
+  }[];
+}
+
+export interface ExecutionTypeInfo {
+  execution_type: string;
+  variables: Record<string, string>;
+  required_variables: string[];
+  expected_schema: Record<string, any>;
+  model_preference: string | null;
+  template_version: number;
+  template_source: 'registry' | 'database';
+}
+
+export function listExecutionTypes(): Promise<ExecutionTypeInfo[]> {
+  return request('/api/v1/executions/types');
+}
+
+export interface ExecutionCandidate {
+  execution_type: string;
+  suggested_priority: number;
+  source_priority_rank: number;
+  reason: string;
+}
+
+export interface WorkflowStepRead {
+  id: string;
+  step_index: number;
+  name: string;
+  node_type: string;
+  status: 'pending' | 'running' | 'succeeded' | 'failed' | 'skipped' | 'waiting';
+  execution_task_id: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  error: string | null;
+}
+
+export interface WorkflowInstanceRead {
+  id: string;
+  app_id: string;
+  workflow_type: string;
+  status: string;
+  decision_note: string | null;
+  failure_reason: string | null;
+  created_at: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface WorkflowInstanceDetail extends WorkflowInstanceRead {
+  steps: WorkflowStepRead[];
+}
+
+export function getDailyBrief(appId: string): Promise<DailyBriefResponse> {
+  return request(`/api/v1/apps/${encodeURIComponent(appId)}/daily-brief`);
+}
+
+export function getWorkspace(appId: string): Promise<WorkspaceResponse> {
+  return request(`/api/v1/apps/${encodeURIComponent(appId)}/workspace`);
+}
+
+export function getGrowthHistory(appId: string): Promise<GrowthHistoryResponse> {
+  return request(`/api/v1/apps/${encodeURIComponent(appId)}/growth-history`);
+}
+
+export function listExecutions(appId: string, limit = 50): Promise<ExecutionTaskRead[]> {
+  return request(`/api/v1/apps/${encodeURIComponent(appId)}/executions?limit=${limit}`);
+}
+
+export function getExecutionTask(taskId: string): Promise<ExecutionTaskDetail> {
+  return request(`/api/v1/executions/${encodeURIComponent(taskId)}`);
+}
+
+export function getExecutionCandidates(appId: string): Promise<ExecutionCandidate[]> {
+  return request(`/api/v1/apps/${encodeURIComponent(appId)}/execution-candidates`);
+}
+
+export function createExecution(
+  appId: string,
+  executionType: string,
+  inputContext: Record<string, any> = {}
+): Promise<ExecutionTaskRead> {
+  return request(`/api/v1/apps/${encodeURIComponent(appId)}/executions`, {
+    method: 'POST',
+    body: JSON.stringify({ execution_type: executionType, input_context: inputContext }),
+  });
+}
+
+export function runExecution(taskId: string): Promise<ExecutionTaskDetail> {
+  return request(`/api/v1/executions/${encodeURIComponent(taskId)}/run`, { method: 'POST' });
+}
+
+export function listWorkflows(appId: string, limit = 20): Promise<WorkflowInstanceRead[]> {
+  return request(`/api/v1/apps/${encodeURIComponent(appId)}/workflows?limit=${limit}`);
+}
+
+export function getWorkflow(instanceId: string): Promise<WorkflowInstanceDetail> {
+  return request(`/api/v1/workflows/${encodeURIComponent(instanceId)}`);
+}
+
+export interface WorkflowHistoryEvent {
+  id: string;
+  instance_id: string;
+  event: string;
+  detail: Record<string, any>;
+  created_at: string | null;
+}
+
+export function getWorkflowHistory(instanceId: string): Promise<WorkflowHistoryEvent[]> {
+  return request(`/api/v1/workflows/${encodeURIComponent(instanceId)}/history`);
+}
+
+export function approveWorkflow(instanceId: string, note?: string): Promise<WorkflowInstanceRead> {
+  return request(`/api/v1/workflows/${encodeURIComponent(instanceId)}/approve`, {
+    method: 'POST',
+    body: JSON.stringify({ note: note ?? null }),
+  });
+}
+
+export function rejectWorkflow(instanceId: string, note?: string): Promise<WorkflowInstanceRead> {
+  return request(`/api/v1/workflows/${encodeURIComponent(instanceId)}/reject`, {
+    method: 'POST',
+    body: JSON.stringify({ note: note ?? null }),
+  });
+}
+
+export function createWorkflow(
+  appId: string,
+  workflowType: string,
+  inputs: Record<string, any> = {}
+): Promise<WorkflowInstanceDetail> {
+  return request(`/api/v1/apps/${encodeURIComponent(appId)}/workflows`, {
+    method: 'POST',
+    body: JSON.stringify({ workflow_type: workflowType, inputs }),
+  });
+}
+
+export interface ExecutionLogRead {
+  id: string;
+  task_id: string;
+  level: string;
+  event: string;
+  detail: Record<string, any>;
+  created_at: string | null;
+}
+
+export function getExecutionLogs(taskId: string): Promise<ExecutionLogRead[]> {
+  return request(`/api/v1/executions/${encodeURIComponent(taskId)}/logs`);
+}
+
+// Full instance detail including context/approval_package (the backend sends
+// these on the detail route; the lighter WorkflowInstanceDetail type above
+// predates the Approval Center and omits them).
+export interface WorkflowInstanceFull extends WorkflowInstanceDetail {
+  context: Record<string, any>;
+  approval_package: Record<string, any> | null;
+  decided_at: string | null;
+  template_version: number;
+}
+
+export function getWorkflowFull(instanceId: string): Promise<WorkflowInstanceFull> {
+  return request(`/api/v1/workflows/${encodeURIComponent(instanceId)}`);
+}
+
+// Stale-while-revalidate cache for Mission Control sections: returns the
+// cached copy (if any) via onStale immediately, then resolves with fresh
+// data and updates the cache. Same pattern as the apps-list cache above.
+export async function swrSection<T>(
+  key: string,
+  fetcher: () => Promise<T>,
+  onStale?: (cached: T) => void
+): Promise<T> {
+  const storageKey = `founderos_mc_${key}`;
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw && onStale) onStale(JSON.parse(raw));
+  } catch {
+    // cache is best-effort
+  }
+  const fresh = await fetcher();
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(fresh));
+  } catch {
+    // cache is best-effort
+  }
+  return fresh;
+}
+
+// ---- Local cache (stale-while-revalidate) ----
+// The dashboard renders instantly from these cached copies while fresh data is
+// fetched silently in the background. localStorage failures (private mode,
+// quota) must never break the app, so every accessor swallows them.
+
+const APPS_CACHE_KEY = 'founderos_apps_cache';
+const SELECTED_APP_KEY = 'founderos_selected_app_id';
+const USER_PROFILE_KEY = 'founderos_user_profile';
+
+export function loadCachedApps(): AppRead[] | null {
+  try {
+    const raw = localStorage.getItem(APPS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedApps(apps: AppRead[]): void {
+  try {
+    localStorage.setItem(APPS_CACHE_KEY, JSON.stringify(apps));
+  } catch {
+    // Cache is best-effort only.
+  }
+}
+
+export function loadSelectedAppId(): string | null {
+  try {
+    return localStorage.getItem(SELECTED_APP_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveSelectedAppId(id: string | null): void {
+  try {
+    if (id) localStorage.setItem(SELECTED_APP_KEY, id);
+    else localStorage.removeItem(SELECTED_APP_KEY);
+  } catch {
+    // Cache is best-effort only.
+  }
+}
+
+export interface CachedUserProfile {
+  name: string;
+  email: string;
+}
+
+export function loadCachedUserProfile(): CachedUserProfile | null {
+  try {
+    const raw = localStorage.getItem(USER_PROFILE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return typeof parsed?.name === 'string' && typeof parsed?.email === 'string' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedUserProfile(profile: CachedUserProfile): void {
+  try {
+    localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(profile));
+  } catch {
+    // Cache is best-effort only.
+  }
 }
 
 // ---- Shared model mappers ----

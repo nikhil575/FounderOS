@@ -5,9 +5,14 @@ from uuid import UUID
 from datetime import datetime
 from sqlalchemy.orm import Session
 
+import logging
+
 from .. import models
 from . import deps
 from ..services.gemini_service import gemini_service
+from ..services.growth_engine import GrowthEngine
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/launch-readiness", tags=["launch-readiness"])
 
@@ -61,8 +66,14 @@ async def analyze_launch_readiness(
     # Convert Pydantic model to dict for Gemini service
     app_dict = app_data.model_dump(exclude_unset=True)
 
-    # Analyze using Gemini AI
-    result = await gemini_service.analyze_launch_readiness(app_dict)
+    # Analyze using Gemini AI, including the app's compact intelligence block
+    # (summarized memory, latest growth score, top priorities, latest insights)
+    # so the analysis builds on everything already known about this app
+    growth_engine = GrowthEngine(db)
+    memory_context = growth_engine.build_prompt_intelligence(app.id)
+    result = await gemini_service.analyze_launch_readiness(
+        app_dict, memory_context=memory_context
+    )
 
     # Persist analysis results
     analysis = models.Analysis(
@@ -81,6 +92,14 @@ async def analyze_launch_readiness(
     db.add(analysis)
     db.commit()
     db.refresh(analysis)
+
+    # Feed the analysis into the Growth Engine: memory update, action plans,
+    # growth score snapshot, timeline events, priority recompute and insight
+    # refresh. Failures here must never break the analysis response itself.
+    try:
+        await growth_engine.process_launch_analysis(app.id, app_dict, result)
+    except Exception:
+        logger.exception("Growth Engine run failed for app %s", app.id)
 
     # Update app status to 'live' if analysis score is good enough (optional business rule)
     # For now, we'll leave status unchanged as it should be managed separately

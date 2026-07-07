@@ -40,8 +40,6 @@ def analyze_submission(
 
     # Run submission audit
     from app.services import submission_copilot_service
-    print(f"run_submission_audit type: {type(submission_copilot_service.run_submission_audit)}")
-    print(f"run_submission_audit repr: {repr(submission_copilot_service.run_submission_audit)}")
     result = submission_copilot_service.run_submission_audit(
         app_id,
         store_version,

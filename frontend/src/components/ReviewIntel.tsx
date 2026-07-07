@@ -28,40 +28,7 @@ export default function ReviewIntel({ selectedApp }: ReviewIntelProps) {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   
-  const [reviewsList, setReviewsList] = useState<Review[]>([
-    {
-      id: '1',
-      author: 'Kai S. (Indie dev)',
-      rating: 5,
-      content: 'This custom routine generator saved my week. The dynamic layout looks extremely premium, love the liquid glass cards!',
-      source: 'App Store',
-      sentiment: 'positive',
-    },
-    {
-      id: '2',
-      author: 'Zenith_Design',
-      rating: 2,
-      content: 'Calorie tracker crashes half the time on the Apple Watch sync draft. Please patch this component compilation.',
-      source: 'App Store',
-      sentiment: 'negative',
-    },
-    {
-      id: '3',
-      author: 'Marcus_Dev',
-      rating: 4,
-      content: 'Sublime aesthetics. Simple to organize high-frequency daily routines offline. Quite responsive.',
-      source: 'Play Store',
-      sentiment: 'positive',
-    },
-    {
-      id: '4',
-      author: 'FigmaQueen09',
-      rating: 3,
-      content: 'The custom workouts suggested are slightly hard for absolute fitness beginners. Needs beginner scaling controls.',
-      source: 'Play Store',
-      sentiment: 'neutral',
-    },
-  ]);
+  const [reviewsList, setReviewsList] = useState<Review[]>([]);
 
   // Filters state
   const [storeFilter, setStoreFilter] = useState<'All' | 'App Store' | 'Play Store'>('All');
@@ -165,7 +132,7 @@ export default function ReviewIntel({ selectedApp }: ReviewIntelProps) {
         positiveThemes: parsed.positiveThemes
       });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to analyze reviews for this app.');
+      setErrorMsg(api.getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -485,10 +452,16 @@ export default function ReviewIntel({ selectedApp }: ReviewIntelProps) {
             {filteredReviewsList.length === 0 ? (
               <div className="glass-card p-12 text-center rounded-3xl select-none">
                 <span className="material-symbols-outlined text-[36px] text-slate-300 font-bold mb-1.5 block">
-                  manage_search
+                  {reviewsList.length === 0 ? 'rate_review' : 'manage_search'}
                 </span>
-                <p className="font-headline font-bold text-slate-650 text-sm">No matched reviews</p>
-                <p className="text-xs text-slate-400 mt-1 font-semibold">Try adjusting store channel or vibe filtration criteria.</p>
+                <p className="font-headline font-bold text-slate-650 text-sm">
+                  {reviewsList.length === 0 ? 'No reviews drafted yet' : 'No matching reviews'}
+                </p>
+                <p className="text-xs text-slate-400 mt-1 font-semibold">
+                  {reviewsList.length === 0
+                    ? 'Add a review on the left, or try a quick scenario below to get started.'
+                    : 'Try adjusting the store channel or sentiment filter above.'}
+                </p>
               </div>
             ) : (
               <div className="space-y-3.5 max-h-[420px] overflow-y-auto scrollbar-hide pr-1">

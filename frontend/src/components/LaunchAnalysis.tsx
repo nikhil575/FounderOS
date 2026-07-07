@@ -234,7 +234,7 @@ export default function LaunchAnalysis({ selectedApp }: LaunchAnalysisProps) {
         setStoreAssetsLoading(false);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Launch readiness analysis failed.');
+      setErrorMsg(api.getFriendlyErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -313,7 +313,12 @@ export default function LaunchAnalysis({ selectedApp }: LaunchAnalysisProps) {
             <span className="material-symbols-outlined text-xs text-primary animate-pulse">tune</span>
             Step 1: Choose Target Aesthetic Vibe
           </span>
-          <span className="text-[10px] font-mono text-primary font-bold">Active preset overrides prompt contexts</span>
+          <span
+            title="Changes the mock preview styling only - your Launch Analysis results below are unaffected."
+            className="text-[10px] font-mono text-primary font-bold cursor-help"
+          >
+            Preview styling only
+          </span>
         </div>
         
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

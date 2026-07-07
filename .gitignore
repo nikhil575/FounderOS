@@ -75,3 +75,8 @@ backend/uploads/
 audit_report.txt
 curl_output.txt
 
+
+# Browser-automation / screenshot artifacts (root-level only; frontend assets unaffected)
+/*.png
+/*.jpeg
+.playwright-mcp/

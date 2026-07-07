@@ -74,6 +74,12 @@ export default function CompetitorIntel({ appId, initialCompetitors, isLoading, 
   ];
 
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+
+  const showActionSuccess = (message: string) => {
+    setActionSuccess(message);
+    setTimeout(() => setActionSuccess(null), 3000);
+  };
 
   const registerCompetitor = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,6 +111,7 @@ export default function CompetitorIntel({ appId, initialCompetitors, isLoading, 
       };
 
       setCompetitors([formatted, ...competitors]);
+      showActionSuccess(`${formatted.name} is now being tracked.`);
       setName('');
       setCategory('');
       setRating(4.5);
@@ -116,7 +123,7 @@ export default function CompetitorIntel({ appId, initialCompetitors, isLoading, 
       setScreenshotUpdates('No screenshot modifications.');
       setEstReach('100K+');
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to save competitor.');
+      setActionError(api.getFriendlyErrorMessage(err));
     }
   };
 
@@ -148,22 +155,25 @@ export default function CompetitorIntel({ appId, initialCompetitors, isLoading, 
         iconSymbol: rival.iconSymbol
       };
       setCompetitors([item, ...competitors]);
+      showActionSuccess(`${item.name} is now being tracked.`);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to save competitor.');
+      setActionError(api.getFriendlyErrorMessage(err));
     }
   };
 
   const deleteCompetitor = async (id: string) => {
     setActionError(null);
     try {
+      const removed = competitors.find((c) => c.id === id);
       await api.deleteCompetitor(id);
       setCompetitors(competitors.filter((c) => c.id !== id));
       if (selectedCompetitorId === id) {
         setSelectedCompetitorId(null);
         setSimulatedPlaybook(null);
       }
+      showActionSuccess(removed ? `${removed.name} removed.` : 'Competitor removed.');
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to delete competitor.');
+      setActionError(api.getFriendlyErrorMessage(err));
     }
   };
 
@@ -184,7 +194,7 @@ export default function CompetitorIntel({ appId, initialCompetitors, isLoading, 
         ]
       });
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to fetch competitor snapshot.');
+      setActionError(api.getFriendlyErrorMessage(err));
     } finally {
       setIsSimulating(false);
     }
@@ -467,6 +477,20 @@ export default function CompetitorIntel({ appId, initialCompetitors, isLoading, 
                 {actionError}
               </div>
             )}
+
+            <AnimatePresence>
+              {actionSuccess && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold flex items-center gap-2"
+                >
+                  <span className="material-symbols-outlined text-sm">check_circle</span>
+                  {actionSuccess}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {isLoading ? (
               <div className="p-12 text-center space-y-2 select-none">

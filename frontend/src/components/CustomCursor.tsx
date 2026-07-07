@@ -18,19 +18,29 @@ export default function CustomCursor() {
   const [rotation, setRotation] = useState(0);
   const lastMousePos = useRef({ x: 0, y: 0 });
   const lastAngle = useRef(0);
+  // Mirror `isVisible` so the pointer-listener effect can read the current
+  // visibility without depending on the state — that keeps the effect from
+  // tearing down and re-binding every global listener on each visibility flip.
+  const visibleRef = useRef(false);
 
+  // Detect mobile/touch once and keep it current on resize. Kept separate from
+  // the pointer-listener effect so the resize handler isn't re-bound repeatedly.
   useEffect(() => {
-    // Detect mobile touch devices or small screens
     const checkMobile = () => {
-      const mobile = window.matchMedia('(max-width: 768px)').matches || 
-                     ('ontouchstart' in window) || 
+      const mobile = window.matchMedia('(max-width: 768px)').matches ||
+                     ('ontouchstart' in window) ||
                      (navigator.maxTouchPoints > 0);
       setIsMobile(mobile);
     };
 
     checkMobile();
     window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
+  // Bind the global pointer listeners once per device class. Runs only when
+  // `isMobile` changes (rare), never on mouse move or visibility change.
+  useEffect(() => {
     if (isMobile) return;
 
     // Apply the global cursor hide utility
@@ -38,12 +48,15 @@ export default function CustomCursor() {
 
     const handleMouseMove = (e: MouseEvent) => {
       const { clientX: x, clientY: y } = e;
-      
+
       // Update motion value positions
       cursorX.set(x);
       cursorY.set(y);
 
-      if (!isVisible) setIsVisible(true);
+      if (!visibleRef.current) {
+        visibleRef.current = true;
+        setIsVisible(true);
+      }
 
       // Calculate vector delta to determine motion angle
       const dx = x - lastMousePos.current.x;
@@ -69,8 +82,8 @@ export default function CustomCursor() {
       lastMousePos.current = { x, y };
     };
 
-    const handleMouseLeave = () => setIsVisible(false);
-    const handleMouseEnter = () => setIsVisible(true);
+    const handleMouseLeave = () => { visibleRef.current = false; setIsVisible(false); };
+    const handleMouseEnter = () => { visibleRef.current = true; setIsVisible(true); };
 
     const handleMouseDown = () => {
       setIsPressed(true);
@@ -105,7 +118,6 @@ export default function CustomCursor() {
     window.addEventListener('mouseover', handleMouseOver);
 
     return () => {
-      window.removeEventListener('resize', checkMobile);
       window.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseleave', handleMouseLeave);
       document.removeEventListener('mouseenter', handleMouseEnter);
@@ -114,7 +126,7 @@ export default function CustomCursor() {
       window.removeEventListener('mouseover', handleMouseOver);
       document.documentElement.classList.remove('custom-cursor-active');
     };
-  }, [cursorX, cursorY, isVisible, isMobile]);
+  }, [isMobile]);
 
   if (isMobile || !isVisible) return null;
 

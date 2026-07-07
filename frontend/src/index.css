@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&display=swap');
+/* Montserrat is self-hosted now — @font-face rules live in src/fonts.css */
 
 @theme {
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;

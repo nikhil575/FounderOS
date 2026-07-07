@@ -147,7 +147,10 @@ export default function MyApps({
                           placeholder="Category"
                         />
                       ) : (
-                        <span className="text-[11px] text-slate-500 font-bold">
+                        <span
+                          className={`text-[11px] text-slate-500 font-bold ${app.category === 'Uncategorized' ? 'cursor-help' : ''}`}
+                          title={app.category === 'Uncategorized' ? 'Click Edit to set a category.' : undefined}
+                        >
                           {app.category}
                         </span>
                       )}
@@ -176,16 +179,19 @@ export default function MyApps({
 
                 {/* Bottom Statistics Row with customized icons */}
                 <div className="grid grid-cols-4 gap-2.5 pt-3.5 border-t border-slate-200/40 text-center">
-                  <div className="p-2 bg-gradient-to-b from-white/30 to-white/10 rounded-2xl border border-white/60 shadow-xs">
+                  <div
+                    className="p-2 bg-gradient-to-b from-white/30 to-white/10 rounded-2xl border border-white/60 shadow-xs cursor-help"
+                    title={app.rating === 0 ? "No rating yet - this fills in once store data is connected." : undefined}
+                  >
                     <p className="text-[8px] font-extrabold text-slate-400 uppercase font-mono tracking-wider">Rating</p>
                     <p className="text-xs font-extrabold text-slate-800 mt-1 flex items-center justify-center gap-0.5">
                       <span className="material-symbols-outlined text-amber-500 text-sm font-fill-1">star</span>
                       {app.rating}
                     </p>
                   </div>
-                  <div 
+                  <div
                     className="p-2 bg-gradient-to-b from-white/30 to-white/10 rounded-2xl border border-white/60 shadow-xs cursor-help"
-                    title="Based on publicly available app store signals and install ranges."
+                    title="Estimated from tracked download volume. Shows 0+ until store data is connected."
                   >
                     <p className="text-[8px] font-extrabold text-[#535266] uppercase font-mono tracking-wider">Est. Reach</p>
                     <p className="text-xs font-black text-slate-800 mt-1 flex items-center justify-center gap-0.5">
@@ -193,14 +199,20 @@ export default function MyApps({
                       {getEstimatedRange(app.downloads)}
                     </p>
                   </div>
-                  <div className="p-2 bg-gradient-to-b from-white/30 to-white/10 rounded-2xl border border-white/60 shadow-xs">
+                  <div
+                    className="p-2 bg-gradient-to-b from-white/30 to-white/10 rounded-2xl border border-white/60 shadow-xs cursor-help"
+                    title={app.reviewsCount === '0' ? "No reviews yet - run Review Intelligence once a store account is connected." : undefined}
+                  >
                     <p className="text-[8px] font-extrabold text-slate-400 uppercase font-mono tracking-wider">Reviews</p>
                     <p className="text-xs font-black text-slate-800 mt-1 flex items-center justify-center gap-0.5">
                       <span className="material-symbols-outlined text-teal-500 text-sm font-fill-1">reviews</span>
                       {app.reviewsCount}
                     </p>
                   </div>
-                  <div className="p-2 bg-gradient-to-b from-white/30 to-white/10 rounded-2xl border border-white/60 shadow-xs">
+                  <div
+                    className="p-2 bg-gradient-to-b from-white/30 to-white/10 rounded-2xl border border-white/60 shadow-xs cursor-help"
+                    title={app.keywords.length === 0 ? "No keywords yet - add them in the ASO Editor." : undefined}
+                  >
                     <p className="text-[8px] font-extrabold text-slate-400 uppercase font-mono tracking-wider">Keywords</p>
                     <p className="text-xs font-black text-slate-800 mt-1 flex items-center justify-center gap-0.5">
                       <span className="material-symbols-outlined text-pink-500 text-sm">key</span>

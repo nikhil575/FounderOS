@@ -462,29 +462,27 @@ export default function AddNewProjectModal({ isOpen, onClose, onAddProject }: Ad
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full mt-4">
                 
-                {/* Option 1: Existing Published App */}
+                {/* Option 1: Existing Published App (Coming Soon - live store crawling isn't built yet) */}
                 <motion.div
-                  whileHover={{ y: -6, scale: 1.01 }}
-                  whileTap={{ scale: 0.99 }}
-                  onClick={() => setStartMethod('existing')}
-                  className="glass-card p-6 rounded-3xl border border-white/80 hover:border-indigo-300 hover:bg-white text-left cursor-pointer transition-all duration-300 flex flex-col justify-between group shadow-sm"
+                  title="Live App Store / Play Store crawling isn't available yet. Use Pre-Launch Project for now."
+                  className="glass-card p-6 rounded-3xl border border-white/80 text-left cursor-not-allowed transition-all duration-300 flex flex-col justify-between group shadow-sm opacity-60 grayscale-[0.3]"
                 >
                   <div className="space-y-4">
                     <span className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#006970] to-[#00eefc] text-white flex items-center justify-center text-xl font-bold p-2 shadow-sm">
                       <span className="material-symbols-outlined">captive_portal</span>
                     </span>
                     <div className="space-y-1">
-                      <h4 className="font-headline font-black text-slate-850 text-sm group-hover:text-primary transition-colors">
+                      <h4 className="font-headline font-black text-slate-850 text-sm">
                         Existing Published App
                       </h4>
                       <p className="text-[11px] text-slate-500 font-semibold leading-normal">
-                        Provide your active App Store or Play Store URLs to crawl public indices and populate metadata reports instantly.
+                        Import from your live App Store or Play Store listing. Not available yet in this beta.
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 text-[10px] font-mono font-black text-primary uppercase tracking-wider pt-6 mt-4 border-t border-slate-100">
-                    <span>Configure Links</span>
-                    <span className="material-symbols-outlined text-xs font-bold transition-transform group-hover:translate-x-1">arrow_right_alt</span>
+                  <div className="flex items-center gap-1 text-[10px] font-mono font-black text-slate-400 uppercase tracking-wider pt-6 mt-4 border-t border-slate-100">
+                    <span>Coming Soon</span>
+                    <span className="material-symbols-outlined text-xs font-bold">schedule</span>
                   </div>
                 </motion.div>
 

@@ -5,7 +5,7 @@ import FounderLogo from './FounderLogo';
 interface SidebarProps {
   currentTab: TabType;
   setCurrentTab: (tab: TabType) => void;
-  selectedApp: AppModel;
+  selectedApp: AppModel | null; // null while the first-ever apps fetch is in flight
   onOpenUpgradeModal: () => void;
   userName: string;
   userEmail: string;
@@ -25,12 +25,16 @@ export default function Sidebar({
   // Navigation groups with direct icon correlation and title markers
   const coreItems = [
     { id: 'overview' as TabType, label: 'Overview', icon: 'dashboard' },
-    { id: 'apps' as TabType, label: 'My Apps', icon: 'apps' },
+    { id: 'mission' as TabType, label: 'Mission Control', icon: 'flight_takeoff' },
     { id: 'launch' as TabType, label: 'Launch Analysis', icon: 'rocket_launch' },
-    { id: 'aso' as TabType, label: 'ASO Editor', icon: 'edit_square' },
     { id: 'reviews' as TabType, label: 'Review Intelligence', icon: 'star' },
-    { id: 'keywords' as TabType, label: 'Keyword Intelligence', icon: 'key' },
     { id: 'competitors' as TabType, label: 'Competitor Intelligence', icon: 'groups' },
+    { id: 'approval' as TabType, label: 'Approval Center', icon: 'fact_check' },
+    { id: 'execution' as TabType, label: 'Execution Center', icon: 'terminal' },
+    { id: 'apps' as TabType, label: 'My Apps', icon: 'apps' },
+    { id: 'aso' as TabType, label: 'ASO Editor', icon: 'edit_square' },
+    { id: 'keywords' as TabType, label: 'Keyword Intelligence', icon: 'key' },
+    { id: 'settings' as TabType, label: 'Settings', icon: 'settings' },
   ];
 
   const labsItems = [

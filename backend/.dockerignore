@@ -77,3 +77,24 @@ logs
 # Environment files
 .env
 .env.*
+
+# Local runtime data & debug artifacts — must never ship in the image.
+# (requirements.txt is intentionally NOT excluded; the Dockerfile COPYs it.)
+test.db
+uploads/
+server.pid
+.playwright-mcp/
+*.bak
+*.backup
+test_*.py
+simple_test.py
+phase3_simple_test.py
+fix_uuid.py
+hello.py
+response.txt
+curl_output.txt
+launch_response.txt
+competitor_response.txt
+audit_report.txt
+action_store_assets.txt
+installed.txt

@@ -1,27 +1,103 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense, Component, ReactNode } from 'react';
 import { TabType, AppModel, CompetitorItem, KeywordItem, AlertMessage } from './types';
 import { motion, AnimatePresence } from 'motion/react';
 import * as api from './services/api';
 
-// Centralised Feature workspace imports
+// Centralised Feature workspace imports.
+// The shell (navbar/sidebar) and Overview's first viewport (BentoDashboard)
+// load eagerly so the default landing tab paints instantly with no skeleton
+// flash. BentoDashboard itself is now lightweight — it lazy-loads its own
+// heavy below-the-fold sections (service hub, scrollytelling, competitors
+// tracker, launch engine) internally, so making it eager here doesn't pull
+// that weight into the initial bundle. Every other tab, including Mission
+// Control, stays code-split and fetched on first visit.
 import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
 import BentoDashboard from './components/BentoDashboard';
-import MyApps from './components/MyApps';
-import LaunchAnalysis from './components/LaunchAnalysis';
-import CompetitorIntel from './components/CompetitorIntel';
-import ReviewIntel from './components/ReviewIntel';
-import KeywordIntel from './components/KeywordIntel';
-import AsoTools from './components/AsoTools';
-import GameIntel from './components/GameIntel';
-import AlertsCenter from './components/AlertsCenter';
-import Reports from './components/Reports';
-import SettingsTab from './components/SettingsTab';
-import FutureAiActions from './components/FutureAiActions';
-import AddNewProjectModal from './components/AddNewProjectModal';
 import FounderLogo from './components/FounderLogo';
 import CustomCursor from './components/CustomCursor';
 import { appReadToModel, competitorReadToItem } from './services/api';
+
+const MissionControl = lazy(() => import('./components/MissionControl'));
+const ApprovalCenter = lazy(() => import('./components/ApprovalCenter'));
+const ExecutionCenter = lazy(() => import('./components/ExecutionCenter'));
+const MyApps = lazy(() => import('./components/MyApps'));
+const LaunchAnalysis = lazy(() => import('./components/LaunchAnalysis'));
+const CompetitorIntel = lazy(() => import('./components/CompetitorIntel'));
+const ReviewIntel = lazy(() => import('./components/ReviewIntel'));
+const KeywordIntel = lazy(() => import('./components/KeywordIntel'));
+const AsoTools = lazy(() => import('./components/AsoTools'));
+const GameIntel = lazy(() => import('./components/GameIntel'));
+const AlertsCenter = lazy(() => import('./components/AlertsCenter'));
+const Reports = lazy(() => import('./components/Reports'));
+const SettingsTab = lazy(() => import('./components/SettingsTab'));
+const FutureAiActions = lazy(() => import('./components/FutureAiActions'));
+const AddNewProjectModal = lazy(() => import('./components/AddNewProjectModal'));
+
+// Pulsing glass-card placeholder shown while a lazy tab chunk loads or the
+// first-ever apps fetch is still in flight. Mirrors the bento layout so the
+// page doesn't jump when real content arrives.
+function TabSkeleton() {
+  return (
+    <div className="space-y-5 sm:space-y-8 animate-pulse" aria-hidden="true">
+      {/* Mirrors the Overview hero card so the swap to real content barely moves layout */}
+      <div className="glass-card rounded-[2rem] sm:rounded-[3rem] border-[1.5px] border-white/70 h-[420px] sm:h-[440px] lg:h-[500px] bg-white/50"></div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-8">
+        <div className="glass-card rounded-[2rem] border-white/80 h-56 bg-white/50"></div>
+        <div className="glass-card rounded-[2rem] border-white/80 h-56 bg-white/50"></div>
+        <div className="glass-card rounded-[2rem] border-white/80 h-56 bg-white/50"></div>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8">
+        <div className="glass-card rounded-[2rem] border-white/80 h-64 bg-white/50"></div>
+        <div className="glass-card rounded-[2rem] border-white/80 h-64 bg-white/50"></div>
+      </div>
+    </div>
+  );
+}
+
+// A tab render crash — or a failed lazy-chunk fetch on a flaky network — would
+// otherwise white-screen the entire SPA (nothing above this catches it). This
+// boundary contains the failure to the main content area and offers a reload.
+// It renders its children untouched in the happy path, so the frozen UI is
+// unchanged; the fallback only ever appears when a view is already broken. The
+// boundary is keyed by currentTab at the call site, so switching tabs clears a
+// prior error and lets navigation recover without a hard reload.
+type TabErrorBoundaryProps = { children: ReactNode; key?: string | number };
+
+class TabErrorBoundary extends Component<TabErrorBoundaryProps, { failed: boolean }> {
+  // The project has no @types/react package, so the ambient Component type
+  // exposes untyped members (and `key` isn't recognised as a built-in prop);
+  // declare them explicitly for the compiler. React still strips `key`.
+  declare props: TabErrorBoundaryProps;
+  declare state: { failed: boolean };
+
+  constructor(props: TabErrorBoundaryProps) {
+    super(props);
+    this.state = { failed: false };
+  }
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  render(): ReactNode {
+    if (this.state.failed) {
+      return (
+        <div className="glass-card rounded-[2rem] sm:rounded-[3rem] border-[1.5px] border-white/70 p-8 sm:p-12 text-center">
+          <p className="text-sm font-bold text-slate-600">Something went wrong loading this view.</p>
+          <p className="text-xs text-slate-400 mt-1.5">This section hit a problem. Reloading usually fixes it.</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-5 px-5 py-2.5 rounded-full bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors"
+          >
+            Reload
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export default function App() {
   // 1. Core State Managers
@@ -29,32 +105,56 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [addAppModalOpen, setAddAppModalOpen] = useState(false);
+  // Set by the Overview hero's CTAs; consumed once by Mission Control to
+  // scroll straight to the AI brief, then cleared so a later plain nav click
+  // doesn't inherit a stale scroll request.
+  const [missionFocus, setMissionFocus] = useState<'brief' | null>(null);
+  const openMissionControl = (focusBrief?: boolean) => {
+    setCurrentTab('mission');
+    setMissionFocus(focusBrief ? 'brief' : null);
+  };
 
-  // User Account profile states
-  const [userName, setUserName] = useState('Nik Patel');
-  const [userEmail, setUserEmail] = useState('nik@applaunch.ai');
-  const [isGuestMode, setIsGuestMode] = useState(true);
+  // User Account profile states (restored from the local cache when present)
+  const [userName, setUserName] = useState(() => api.loadCachedUserProfile()?.name ?? 'Nik Patel');
+  const [userEmail, setUserEmail] = useState(() => api.loadCachedUserProfile()?.email ?? 'nik@applaunch.ai');
+  const [isGuestMode] = useState(true);
 
-  // Trackable registered apps - loaded from the backend (GET /api/v1/apps/)
-  const [appsList, setAppsList] = useState<AppModel[]>([]);
-  const [selectedApp, setSelectedApp] = useState<AppModel | null>(null);
+  // Trackable registered apps - loaded from the backend (GET /api/v1/apps/).
+  // Stale-while-revalidate: state hydrates synchronously from localStorage so
+  // returning visitors see a full dashboard on first paint, then the fetch
+  // below silently reconciles with the backend.
+  const [appsList, setAppsList] = useState<AppModel[]>(
+    () => (api.loadCachedApps() ?? []).map(appReadToModel)
+  );
+  const [selectedApp, setSelectedApp] = useState<AppModel | null>(() => {
+    const cached = (api.loadCachedApps() ?? []).map(appReadToModel);
+    const savedId = api.loadSelectedAppId();
+    return cached.find((app) => app.id === savedId) ?? cached[0] ?? null;
+  });
   const [appsLoading, setAppsLoading] = useState(true);
   const [appsError, setAppsError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    const hadCache = api.loadCachedApps() !== null;
     setAppsLoading(true);
     setAppsError(null);
     api.listApps()
       .then((apps) => {
         if (cancelled) return;
+        api.saveCachedApps(apps);
         const mapped = apps.map(appReadToModel);
         setAppsList(mapped);
-        setSelectedApp((current) => current ?? mapped[0] ?? null);
+        setSelectedApp((current) => {
+          const stillExists = current && mapped.find((app) => app.id === current.id);
+          return stillExists ?? mapped[0] ?? null;
+        });
       })
       .catch((err) => {
         if (cancelled) return;
-        setAppsError(err instanceof Error ? err.message : 'Failed to load apps');
+        // With cached data on screen, a failed background refresh stays silent;
+        // the error state only exists when there is nothing to show instead.
+        if (!hadCache) setAppsError(api.getFriendlyErrorMessage(err));
       })
       .finally(() => {
         if (!cancelled) setAppsLoading(false);
@@ -64,15 +164,28 @@ export default function App() {
     };
   }, []);
 
+  // Persist selection + profile so the next visit restores them instantly.
+  useEffect(() => {
+    api.saveSelectedAppId(selectedApp?.id ?? null);
+  }, [selectedApp?.id]);
+
+  useEffect(() => {
+    api.saveCachedUserProfile({ name: userName, email: userEmail });
+  }, [userName, userEmail]);
+
   // Handle active app updates reactively
   const handleUpdateActiveApp = (updatedApp: AppModel) => {
     setSelectedApp(updatedApp);
     const updatedList = appsList.map((app) => (app.id === updatedApp.id ? updatedApp : app));
     setAppsList(updatedList);
 
-    api.updateApp(updatedApp.id, { name: updatedApp.name }).catch((err) => {
-      addAlertNotification('Update Failed', err instanceof Error ? err.message : 'Could not save app changes.', 'critical');
-    });
+    api.updateApp(updatedApp.id, { name: updatedApp.name })
+      .then(() => {
+        addAlertNotification('App Updated', `Changes to "${updatedApp.name}" were saved.`, 'info');
+      })
+      .catch((err) => {
+        addAlertNotification('Update Failed', api.getFriendlyErrorMessage(err), 'critical');
+      });
   };
 
   // Central Notification state logs
@@ -104,7 +217,7 @@ export default function App() {
       type,
       read: false
     };
-    setAlerts([freshAlert, ...alerts]);
+    setAlerts((prev) => [freshAlert, ...prev]);
   };
 
   // Competitors for the selected app - loaded from GET /api/v1/competitors/?app_id=
@@ -127,7 +240,7 @@ export default function App() {
       })
       .catch((err) => {
         if (cancelled) return;
-        setCompetitorsError(err instanceof Error ? err.message : 'Failed to load competitors');
+        setCompetitorsError(api.getFriendlyErrorMessage(err));
       })
       .finally(() => {
         if (!cancelled) setCompetitorsLoading(false);
@@ -150,25 +263,47 @@ export default function App() {
   // Sync selectedApp state changes in list back to active variables
   const handleParentSelectApp = (app: AppModel) => {
     setSelectedApp(app);
-    setCurrentTab('overview'); // route overview first
+    setCurrentTab('mission'); // land on Mission Control for the new app
   };
 
-  // Handle guest mode toggle (for development/testing)
-  useEffect(() => {
-    // In production, this would be determined by auth state
-    // For now, we'll keep it as guest mode by default
-    setIsGuestMode(true);
-  }, []);
-
-  // Loading / error / empty states for the initial apps fetch, before any
-  // app-scoped screen (which all assume a selected app) can render.
-  if (appsLoading) {
+  // First-ever load (no cached apps yet): paint the full dashboard shell
+  // immediately — navbar, sidebar, backdrop — with skeleton cards where the
+  // data will land. The API fetch never blocks first paint.
+  if (appsLoading && !selectedApp) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f2f2f7]">
-        <div className="glass-card p-8 rounded-[2rem] border-white/80 text-center space-y-3">
-          <span className="material-symbols-outlined text-[40px] text-primary animate-spin">progress_activity</span>
-          <p className="text-xs font-bold text-slate-500">Loading your apps…</p>
-        </div>
+      <div className="min-h-screen relative font-sans overflow-x-hidden bg-[#f2f2f7]">
+        {/* The backdrop pellets are intentionally absent here: they are absolute-
+            positioned with percentage offsets, so mounting them before the page
+            reaches its final height makes them travel when content lands (large
+            layout shift). They appear with the dashboard, exactly as before. */}
+        <Navbar
+          currentTab={currentTab}
+          setCurrentTab={setCurrentTab}
+          appsList={appsList}
+          selectedApp={null}
+          setSelectedApp={handleParentSelectApp}
+          onOpenAddApp={() => setAddAppModalOpen(true)}
+          mobileMenuOpen={mobileMenuOpen}
+          setMobileMenuOpen={setMobileMenuOpen}
+          notificationsCount={alerts.filter((a) => !a.read).length}
+          onClearNotifications={() => setAlerts((prev) => prev.map((a) => ({ ...a, read: true })))}
+        />
+
+        <Sidebar
+          currentTab={currentTab}
+          setCurrentTab={setCurrentTab}
+          selectedApp={null}
+          onOpenUpgradeModal={() => setUpgradeModalOpen(true)}
+          userName={userName}
+          userEmail={userEmail}
+          isGuestMode={isGuestMode}
+        />
+
+        <main className="md:ml-72 pt-[5.5rem] md:pt-32 px-3 md:px-8 pb-10 md:pb-16 min-h-screen relative z-10">
+          <div className="w-full max-w-[1600px] mx-auto">
+            <TabSkeleton />
+          </div>
+        </main>
       </div>
     );
   }
@@ -205,21 +340,23 @@ export default function App() {
             Add New Project
           </button>
         </div>
-        <AddNewProjectModal
-          isOpen={addAppModalOpen}
-          onClose={() => setAddAppModalOpen(false)}
-          onAddProject={(added) => {
-            api.createApp(added.name)
-              .then((created) => {
-                const persisted: AppModel = { ...added, id: created.id };
-                setAppsList([persisted, ...appsList]);
-                setSelectedApp(persisted);
-              })
-              .catch((err) => {
-                addAlertNotification('Project Creation Failed', err instanceof Error ? err.message : 'Could not save app to the backend.', 'critical');
-              });
-          }}
-        />
+        <Suspense fallback={null}>
+          <AddNewProjectModal
+            isOpen={addAppModalOpen}
+            onClose={() => setAddAppModalOpen(false)}
+            onAddProject={(added) => {
+              api.createApp(added.name)
+                .then((created) => {
+                  const persisted: AppModel = { ...added, id: created.id };
+                  setAppsList([persisted, ...appsList]);
+                  setSelectedApp(persisted);
+                })
+                .catch((err) => {
+                  addAlertNotification('Project Creation Failed', api.getFriendlyErrorMessage(err), 'critical');
+                });
+            }}
+          />
+        </Suspense>
       </div>
     );
   }
@@ -242,7 +379,7 @@ export default function App() {
         mobileMenuOpen={mobileMenuOpen}
         setMobileMenuOpen={setMobileMenuOpen}
         notificationsCount={alerts.filter((a) => !a.read).length}
-        onClearNotifications={() => setAlerts(alerts.map((a) => ({ ...a, read: true })))}
+        onClearNotifications={() => setAlerts((prev) => prev.map((a) => ({ ...a, read: true })))}
       />
 
       {/* 3. Static Side Navigation Bar */}
@@ -288,12 +425,16 @@ export default function App() {
                 <div className="space-y-0.5">
                   {[
                     { id: 'overview' as TabType, label: 'Overview', icon: 'dashboard' },
-                    { id: 'apps' as TabType, label: 'My Apps', icon: 'apps' },
+                    { id: 'mission' as TabType, label: 'Mission Control', icon: 'flight_takeoff' },
                     { id: 'launch' as TabType, label: 'Launch Analysis', icon: 'rocket_launch' },
-                    { id: 'aso' as TabType, label: 'ASO Editor', icon: 'edit_square' },
                     { id: 'reviews' as TabType, label: 'Review Intelligence', icon: 'star' },
-                    { id: 'keywords' as TabType, label: 'Keyword Intelligence', icon: 'key' },
                     { id: 'competitors' as TabType, label: 'Competitor Intelligence', icon: 'groups' },
+                    { id: 'approval' as TabType, label: 'Approval Center', icon: 'fact_check' },
+                    { id: 'execution' as TabType, label: 'Execution Center', icon: 'terminal' },
+                    { id: 'apps' as TabType, label: 'My Apps', icon: 'apps' },
+                    { id: 'aso' as TabType, label: 'ASO Editor', icon: 'edit_square' },
+                    { id: 'keywords' as TabType, label: 'Keyword Intelligence', icon: 'key' },
+                    { id: 'settings' as TabType, label: 'Settings', icon: 'settings' },
                   ].map((item) => (
                     <button
                       key={item.id}
@@ -372,7 +513,7 @@ export default function App() {
 
       {/* 5. Main Component Active Workspaces Route Handler */}
       <main className="md:ml-72 pt-[5.5rem] md:pt-32 px-3 md:px-8 pb-10 md:pb-16 min-h-screen relative z-10">
-        <div className="max-w-7xl mx-auto">
+        <div className="w-full max-w-[1600px] mx-auto">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentTab}
@@ -381,12 +522,36 @@ export default function App() {
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             >
+              <TabErrorBoundary key={currentTab}>
+              <Suspense fallback={<TabSkeleton />}>
+              {currentTab === 'mission' && (
+                <MissionControl
+                  selectedApp={selectedApp}
+                  userName={userName}
+                  setCurrentTab={setCurrentTab}
+                  competitors={competitors}
+                  competitorsLoading={competitorsLoading}
+                  competitorsError={competitorsError}
+                  focusOn={missionFocus}
+                  onFocusHandled={() => setMissionFocus(null)}
+                />
+              )}
+
+              {currentTab === 'approval' && (
+                <ApprovalCenter appsList={appsList} setCurrentTab={setCurrentTab} />
+              )}
+
+              {currentTab === 'execution' && (
+                <ExecutionCenter appsList={appsList} />
+              )}
+
               {currentTab === 'overview' && (
                 <BentoDashboard
                   selectedApp={selectedApp}
                   competitors={competitors}
                   setCurrentTab={setCurrentTab}
                   onOpenUpgradeModal={() => setUpgradeModalOpen(true)}
+                  onOpenMissionControl={openMissionControl}
                 />
               )}
 
@@ -452,6 +617,8 @@ export default function App() {
                   setUserEmail={setUserEmail}
                 />
               )}
+              </Suspense>
+              </TabErrorBoundary>
             </motion.div>
           </AnimatePresence>
         </div>
@@ -500,22 +667,24 @@ export default function App() {
       )}
 
       {/* b. Add Workspace App Modal */}
-      <AddNewProjectModal
-        isOpen={addAppModalOpen}
-        onClose={() => setAddAppModalOpen(false)}
-        onAddProject={(added) => {
-          api.createApp(added.name)
-            .then((created) => {
-              const persisted: AppModel = { ...added, id: created.id };
-              setAppsList([persisted, ...appsList]);
-              setSelectedApp(persisted); // Autofocus newly added
-              addAlertNotification('Project Added', `Successfully added "${added.name}" as an active FounderOS workspace!`, 'info');
-            })
-            .catch((err) => {
-              addAlertNotification('Project Creation Failed', err instanceof Error ? err.message : 'Could not save app to the backend.', 'critical');
-            });
-        }}
-      />
+      <Suspense fallback={null}>
+        <AddNewProjectModal
+          isOpen={addAppModalOpen}
+          onClose={() => setAddAppModalOpen(false)}
+          onAddProject={(added) => {
+            api.createApp(added.name)
+              .then((created) => {
+                const persisted: AppModel = { ...added, id: created.id };
+                setAppsList([persisted, ...appsList]);
+                setSelectedApp(persisted); // Autofocus newly added
+                addAlertNotification('Project Added', `"${added.name}" is ready to track. Head to Launch Analysis to run your first audit.`, 'info');
+              })
+              .catch((err) => {
+                addAlertNotification('Project Creation Failed', api.getFriendlyErrorMessage(err), 'critical');
+              });
+          }}
+        />
+      </Suspense>
 
       {/* c. Dynamic Custom Directional & 360 Spin Cursor */}
       <CustomCursor />

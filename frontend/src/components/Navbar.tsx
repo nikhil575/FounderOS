@@ -6,7 +6,7 @@ interface NavbarProps {
   currentTab: TabType;
   setCurrentTab: (tab: TabType) => void;
   appsList: AppModel[];
-  selectedApp: AppModel;
+  selectedApp: AppModel | null; // null while the first-ever apps fetch is in flight
   setSelectedApp: (app: AppModel) => void;
   onOpenAddApp: () => void;
   mobileMenuOpen: boolean;
@@ -31,6 +31,9 @@ export default function Navbar({
   const [searchVal, setSearchVal] = useState('');
 
   const capitalizeTabName = (tab: string) => {
+    if (tab === 'mission') return 'Mission Control';
+    if (tab === 'approval') return 'Approval Center';
+    if (tab === 'execution') return 'Execution Center';
     if (tab === 'aso') return 'Explore Dashboard';
     if (tab === 'reviews') return 'AI Review Insights';
     if (tab === 'keywords') return 'Keyword Intel';
@@ -68,8 +71,17 @@ export default function Navbar({
             onClick={() => setAppDropdownOpen(!appDropdownOpen)}
             className="flex items-center gap-1.5 px-2 py-1.5 md:px-4 md:py-2 rounded-xl text-[11px] md:text-xs font-bold glass-input cursor-pointer hover:bg-white/50 transition-all text-[#1a1c1f]"
           >
-            <PremiumAppIcon name={selectedApp.name} iconSymbol={selectedApp.iconName} className="w-4 h-4 shadow-xs shrink-0" />
-            <span className="truncate max-w-[65px] min-[360px]:max-w-[90px] sm:max-w-[120px]">{selectedApp.name}</span>
+            {selectedApp ? (
+              <>
+                <PremiumAppIcon name={selectedApp.name} iconSymbol={selectedApp.iconName} className="w-4 h-4 shadow-xs shrink-0" />
+                <span className="truncate max-w-[65px] min-[360px]:max-w-[90px] sm:max-w-[120px]">{selectedApp.name}</span>
+              </>
+            ) : (
+              <>
+                <span className="w-4 h-4 rounded bg-slate-300/60 animate-pulse shrink-0"></span>
+                <span className="w-14 min-[360px]:w-20 sm:w-24 h-3 rounded bg-slate-300/60 animate-pulse"></span>
+              </>
+            )}
             <span className="material-symbols-outlined text-xs shrink-0">expand_more</span>
           </button>
 
@@ -92,7 +104,7 @@ export default function Navbar({
                         setAppDropdownOpen(false);
                       }}
                       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-left transition-all ${
-                        app.id === selectedApp.id
+                        app.id === selectedApp?.id
                           ? 'bg-primary text-white font-bold'
                           : 'text-[#464554] hover:bg-white/60 hover:text-black'
                       }`}

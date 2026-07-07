@@ -1,5 +1,8 @@
+import json
 import logging
 import os
+from typing import Any, Optional
+
 import google.generativeai as genai
 from ..core.config import settings
 
@@ -39,7 +42,60 @@ class GeminiService:
         except Exception as e:
             logger.warning(f"Failed to delete Gemini file {uploaded_file.name}: {str(e)}")
 
-    async def analyze_launch_readiness(self, app_data: dict) -> dict:
+    @staticmethod
+    def _extract_json(text: str) -> Optional[Any]:
+        """Parse JSON from a model response, tolerating markdown fences and
+        surrounding prose. Returns None when nothing parseable is found."""
+        text = text.strip()
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            pass
+
+        json_str = None
+        if text.startswith('```'):
+            # Markdown code block (```json or generic ```)
+            lines = text.split('\n')
+            if len(lines) >= 3:
+                json_str = '\n'.join(lines[1:-1])
+        else:
+            # Try to find a JSON object embedded in the text
+            start = text.find('{')
+            end = text.rfind('}')
+            if start != -1 and end != -1 and start < end:
+                json_str = text[start:end + 1]
+
+        if json_str:
+            try:
+                return json.loads(json_str)
+            except json.JSONDecodeError:
+                pass
+        return None
+
+    async def generate_json(self, prompt: str) -> Optional[dict]:
+        """Run a prompt expected to return a JSON object.
+
+        Returns the parsed dict, or None when Gemini is not configured, the
+        call fails, or the response is not a JSON object — callers must
+        handle None with their own fallback.
+        """
+        if not self.model:
+            logger.warning("generate_json called but Gemini is not configured")
+            return None
+        try:
+            response = self.model.generate_content(prompt)
+            result = self._extract_json(response.text)
+            if isinstance(result, dict):
+                return result
+            logger.warning("Gemini response was not a JSON object")
+            return None
+        except Exception as e:
+            logger.error(f"Gemini generate_json failed: {str(e)}")
+            return None
+
+    async def analyze_launch_readiness(
+        self, app_data: dict, memory_context: Optional[str] = None
+    ) -> dict:
         """
         Analyze app launch readiness using Gemini AI with File API support
         """
@@ -64,10 +120,11 @@ class GeminiService:
                 logger.info(f"Uploading file {storage_path} to Gemini for analysis")
                 uploaded_file = self._upload_file_to_gemini(storage_path)
 
-            # Prepare the prompt content
+            # Prepare the prompt content, including persistent AI memory when available
+            memory_block = f"\n            {memory_context}\n" if memory_context else ""
             prompt_text = f"""
             As an expert in mobile app launches and store compliance, analyze the following app data for launch readiness:
-
+{memory_block}
             App Data: {app_data}
 
             Provide analysis in the following JSON format:
@@ -102,52 +159,20 @@ class GeminiService:
             # Log the raw response from Gemini (for debugging)
             logger.info(f"Raw response from Gemini: {response.text}")
 
-            # Parse the response (assuming it returns valid JSON)
-            import json
-            try:
-                result = json.loads(response.text)
-            except json.JSONDecodeError:
-                # Try to extract JSON from markdown code block or plain text
-                json_str = None
-                text = response.text.strip()
-                # Check for markdown code block with json
-                if text.startswith('```json'):
-                    lines = text.split('\n')
-                    if len(lines) >= 3:
-                        json_str = '\n'.join(lines[1:-1])
-                # Check for generic markdown code block
-                elif text.startswith('```'):
-                    lines = text.split('\n')
-                    if len(lines) >= 3:
-                        json_str = '\n'.join(lines[1:-1])
-                else:
-                    # Try to find JSON object in the text
-                    start = text.find('{')
-                    end = text.rfind('}')
-                    if start != -1 and end != -1 and start < end:
-                        json_str = text[start:end+1]
-
-                if json_str:
-                    try:
-                        result = json.loads(json_str)
-                    except json.JSONDecodeError:
-                        # If we still can't parse, fall back to default
-                        result = None
-                else:
-                    result = None
-
-                if result is None:
-                    # If all else fails, return a default response
-                    result = {
-                        "launch_score": 75,  # default score
-                        "issues_found": ["AI response parsing failed"],
-                        "recommendations": [response.text[:200] + "..."],
-                        "compliance_risks": [],
-                        "optimization_opportunities": [],
-                        "app_store": {"suggestions": []},
-                        "google_play": {"suggestions": []},
-                        "reasoning": ["AI response parsing failed"]
-                    }
+            # Parse the response, tolerating markdown fences and surrounding prose
+            result = self._extract_json(response.text)
+            if result is None:
+                # If all else fails, return a default response
+                result = {
+                    "launch_score": 75,  # default score
+                    "issues_found": ["AI response parsing failed"],
+                    "recommendations": [response.text[:200] + "..."],
+                    "compliance_risks": [],
+                    "optimization_opportunities": [],
+                    "app_store": {"suggestions": []},
+                    "google_play": {"suggestions": []},
+                    "reasoning": ["AI response parsing failed"]
+                }
 
             # Ensure the required keys for the Action Engine are present
             if isinstance(result, dict):
